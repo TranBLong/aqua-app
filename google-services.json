@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "10393854129",
+    "firebase_url": "https://seasmart-2114a-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "seasmart-2114a",
+    "storage_bucket": "seasmart-2114a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10393854129:android:3660667fc562df51aac290",
+        "android_client_info": {
+          "package_name": "com.dong.aquaandroid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLQxIhmXnarWKpEo5_005IveJTRdLzr94"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
