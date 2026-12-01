@@ -28,3 +28,4 @@ npm-debug.*
 yarn-error.*
 .DS_Store
 Thumbs.db
+google-services.json

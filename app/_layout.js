@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Notifications from 'expo-notifications';
 import { AuthProvider, useAuth } from '../src/AuthContext';
 import { colors } from '../src/theme';
 
@@ -22,6 +23,31 @@ function Gate() {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const notifListener = useRef();
+  const responseListener = useRef();
+
+  useEffect(() => {
+    // Thông báo khi app đang mở
+    notifListener.current = Notifications.addNotificationReceivedListener((notification) => {
+      console.log('[push] received', notification.request.content);
+    });
+
+    // User bấm vào thông báo
+    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data || {};
+      if (data.pondId) {
+        router.push({
+          pathname: '/alerts/[id]',
+          params: { id: data.pondId },
+        });
+      }
+    });
+
+    return () => {
+      notifListener.current?.remove();
+      responseListener.current?.remove();
+    };
+  }, [router]);
 
   useEffect(() => {
     if (loading) return;
