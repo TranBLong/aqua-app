@@ -160,6 +160,11 @@ export default function AlertsScreen() {
                   <Text style={[styles.message, unread && { fontWeight: '700' }]}>
                     {item.message || item.type}
                   </Text>
+                  {item.status === 'recovered' ? (
+                    <Text style={styles.recovered}>Đã hồi phục · không gửi thông báo</Text>
+                  ) : item.status === 'open' ? (
+                    <Text style={styles.open}>Đã gửi thông báo</Text>
+                  ) : null}
                   {!!valueStr && (
                     <Text style={styles.meta}>Giá trị / ngưỡng: {valueStr}</Text>
                   )}
@@ -206,6 +211,8 @@ const styles = StyleSheet.create({
   message: { fontSize: 15, color: '#0b3d5c' },
   meta: { fontSize: 13, color: '#778', marginTop: 3 },
   time: { fontSize: 12, color: '#99a', marginTop: 4 },
+  recovered: { fontSize: 12, color: '#1e7f4f', fontWeight: '700', marginTop: 4 },
+  open: { fontSize: 12, color: '#c0392b', fontWeight: '700', marginTop: 4 },
   muted: { color: '#778', textAlign: 'center' },
   error: { color: '#c0392b', marginBottom: 10, textAlign: 'center' },
 });
