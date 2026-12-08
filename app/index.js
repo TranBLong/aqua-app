@@ -73,6 +73,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const [ponds, setPonds] = useState(null);
+  const [onlineMap, setOnlineMap] = useState({});
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -88,6 +89,23 @@ export default function HomeScreen() {
 
   // Tải lại mỗi khi quay về màn hình này (vd vừa thêm ao xong)
   useFocusEffect(useCallback(() => { if (user) load(); }, [user, load]));
+
+  useEffect(() => {
+    if (!ponds?.length) {
+      setOnlineMap({});
+      return undefined;
+    }
+    setOnlineMap(Object.fromEntries(ponds.map((p) => [p.id, !!p.latest?.online])));
+    const unsubs = ponds.map((p) =>
+      onValue(ref(db, `pondsLatest/${p.id}`), (snap) => {
+        const online = snap.val()?.online === true;
+        setOnlineMap((prev) => (prev[p.id] === online ? prev : { ...prev, [p.id]: online }));
+      })
+    );
+    return () => {
+      unsubs.forEach((unsub) => unsub());
+    };
+  }, [ponds]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -127,7 +145,7 @@ export default function HomeScreen() {
               {ponds.length > 0 && (
                 <View style={styles.summaryBar}>
                   <Text style={styles.summaryText}>
-                    {ponds.filter((p) => p.latest?.online).length} ao online / tổng {ponds.length} ao
+                    {ponds.filter((p) => onlineMap[p.id]).length} ao online / tổng {ponds.length} ao
                   </Text>
                 </View>
               )}
