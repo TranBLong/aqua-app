@@ -9,16 +9,18 @@ import { colors } from '../src/theme';
 import { Card, PrimaryButton, ErrorBanner } from '../src/ui';
 
 export default function LoginScreen() {
-  const { login, register } = useAuth();
+  const { login, register, resetPassword } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
 
   const submit = async () => {
     setError('');
+    setInfo('');
     if (!email.trim()) return setError('Bạn chưa nhập email');
     if (!password) return setError('Bạn chưa nhập mật khẩu');
     setBusy(true);
@@ -28,6 +30,22 @@ export default function LoginScreen() {
       // Đăng nhập xong, Gate trong _layout tự chuyển về Home
     } catch (e) {
       setError(authErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    setError('');
+    setInfo('');
+    if (!email.trim()) return setError('Bạn chưa nhập email');
+    setBusy(true);
+    try {
+      await resetPassword(email);
+      setInfo('Đã gửi email đặt lại mật khẩu. Hãy kiểm tra hộp thư.');
+    } catch (e) {
+      if (e.code === 'auth/user-not-found') setError('Không tìm thấy tài khoản với email này');
+      else setError(authErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -62,7 +80,14 @@ export default function LoginScreen() {
               onSubmitEditing={submit}
             />
 
+            {!isRegister && (
+              <TouchableOpacity onPress={forgot} disabled={busy}>
+                <Text style={styles.forgot}>Quên mật khẩu?</Text>
+              </TouchableOpacity>
+            )}
+
             <ErrorBanner message={error} />
+            {!!info && <Text style={styles.info}>{info}</Text>}
 
             <PrimaryButton
               title={isRegister ? 'Đăng ký' : 'Đăng nhập'}
@@ -70,7 +95,7 @@ export default function LoginScreen() {
               onPress={submit}
             />
 
-            <TouchableOpacity onPress={() => { setIsRegister(!isRegister); setError(''); }}>
+            <TouchableOpacity onPress={() => { setIsRegister(!isRegister); setError(''); setInfo(''); }}>
               <Text style={styles.link}>
                 {isRegister ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}
               </Text>
@@ -96,4 +121,6 @@ const styles = StyleSheet.create({
   btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   link: { color: '#0b6e99', textAlign: 'center', marginTop: 18 },
+  forgot: { color: '#0b6e99', textAlign: 'right', marginBottom: 8, fontWeight: '600' },
+  info: { color: '#1e7a46', marginBottom: 12, textAlign: 'center' },
 });

@@ -160,7 +160,7 @@ export default function ThresholdsScreen() {
           </Card>
 
           <Text style={styles.note}>
-            Ngưỡng này chỉ ảnh hưởng cảnh báo trên server. Ngưỡng tự động bật/tắt thiết bị nằm trong firmware.
+            Ngưỡng được lưu trên server và gửi tới ESP32. Thiết bị dùng ngưỡng này để cảnh báo và tự bật/tắt: sục khí tắt khi DO cao hơn doMin + 1, bơm tắt khi độ đục thấp hơn turbidityMax − 20.
           </Text>
         </>
       )}

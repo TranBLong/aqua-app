@@ -8,6 +8,7 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { auth } from './firebase';
 import { setupPushAfterLogin, clearPushTokenOnServer } from './notifications';
@@ -36,6 +37,10 @@ export function AuthProvider({ children }) {
     return cred.user;
   };
 
+  const resetPassword = async (email) => {
+    await sendPasswordResetEmail(auth, (email || '').trim());
+  };
+
   const register = async (email, password, displayName) => {
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
     if (displayName?.trim()) {
@@ -59,7 +64,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, changePassword, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );
