@@ -72,17 +72,8 @@ export default function HistoryScreen() {
     setData(null);
     const to = Date.now();
     const from = to - (PRESETS.find((p) => p.key === rangeKey)?.ms || PRESETS[0].ms);
-    let iv = intervalKey;
-
     try {
-      let res = await api(`/ponds/${id}/history?from=${from}&to=${to}&interval=${iv}&limit=1000`);
-
-      if (rangeKey === '24h' && iv === 'raw' && res.count > 1500) {
-        iv = 'hour';
-        setInterval('hour');
-        res = await api(`/ponds/${id}/history?from=${from}&to=${to}&interval=hour&limit=1000`);
-      }
-
+      const res = await api(`/ponds/${id}/history?from=${from}&to=${to}&interval=${intervalKey}&limit=2000`);
       setData(res.data || []);
     } catch (e) {
       setError(e.message);
