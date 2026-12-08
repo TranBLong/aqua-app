@@ -4,7 +4,8 @@
 //    - Chạy local: dùng IP LAN của máy tính (chạy `ipconfig` trên Windows, xem "IPv4 Address"),
 //      KHÔNG dùng localhost vì điện thoại sẽ không hiểu.
 //    - Sau khi deploy Render: đổi thành https://<ten-service>.onrender.com
-export const API_URL = 'http://192.168.100.6:3000';
+// export const API_URL = 'http://192.168.100.6:3000';
+export const API_URL = 'https://aqua-project-cgu1.onrender.com/';
 
 // 2. Firebase web config: Firebase Console -> Project settings -> Your apps -> app web `aqua-web` -> SDK setup and configuration
 //    Lưu ý phải có `databaseURL` (đã tạo Realtime Database thì config mới có dòng này).
