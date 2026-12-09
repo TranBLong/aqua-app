@@ -29,4 +29,3 @@ yarn-error.*
 .DS_Store
 Thumbs.db
 serviceAccountKey.json
-google-services.json
