@@ -114,12 +114,20 @@ export default function PondDetail() {
     .filter((r) => typeof r[metric] === 'number')
     .map((r) => ({ value: r[metric] }));
   const cur = latest?.[metric];
+  const metricState = (key, val) => {
+    if (typeof val !== 'number' || !thresholds) return null;
+    const min = thresholds[`${key}Min`];
+    const max = thresholds[`${key}Max`];
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+    if (val < min) return 'low';
+    if (val > max) return 'high';
+    return 'normal';
+  };
+
   const valueColor = (key, val) => {
-    if (typeof val !== 'number' || !thresholds) return colors.primary;
-    if (key === 'temp' && val > thresholds.tempMax) return colors.error;
-    if (key === 'ph' && (val < thresholds.phMin || val > thresholds.phMax)) return colors.error;
-    if (key === 'do' && val < thresholds.doMin) return colors.error;
-    if (key === 'turbidity' && val > thresholds.turbidityMax) return colors.error;
+    const state = metricState(key, val);
+    if (state === 'low' || state === 'high') return colors.error;
+    if (state === 'normal') return '#1b7f45';
     return colors.primary;
   };
 
@@ -180,6 +188,15 @@ export default function PondDetail() {
               <Text style={styles.tileUnit}> {x.unit}</Text>
             </Text>
             <Text style={styles.tileLabel}>{x.label}</Text>
+            {!!metricState(x.key, latest?.[x.key]) && (
+              <Text style={styles.metricState}>
+                {metricState(x.key, latest?.[x.key]) === 'low'
+                  ? 'Thấp'
+                  : metricState(x.key, latest?.[x.key]) === 'high'
+                    ? 'Cao'
+                    : 'Bình thường'}
+              </Text>
+            )}
           </TouchableOpacity>
         ))}
       </View>
@@ -296,6 +313,7 @@ const styles = StyleSheet.create({
   tileValue: { fontSize: 24, fontWeight: '800' },
   tileUnit: { fontSize: 13, fontWeight: '500', color: '#778' },
   tileLabel: { color: '#778', marginTop: 4 },
+  metricState: { color: '#0b6e99', fontSize: 12, fontWeight: '700', marginTop: 4 },
   panel: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginTop: 16 },
   panelTitle: { fontWeight: '700', fontSize: 16, color: '#0b3d5c', marginBottom: 10 },
   link: { color: '#0b6e99', fontWeight: '600' },

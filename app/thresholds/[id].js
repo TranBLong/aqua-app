@@ -7,19 +7,14 @@ import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { api } from '../../src/api';
 import { Card, PrimaryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
 
-const DEFAULTS = {
-  phMin: 6.5,
-  phMax: 8.5,
-  doMin: 4,
-  tempMax: 35,
-  turbidityMax: 70,
-};
-
 const FIELDS = [
+  { key: 'tempMin', label: 'Nhiệt độ tối thiểu (°C)', hint: '0 – 60' },
+  { key: 'tempMax', label: 'Nhiệt độ tối đa (°C)', hint: '0 – 60' },
   { key: 'phMin', label: 'pH tối thiểu', hint: '0 – 14' },
   { key: 'phMax', label: 'pH tối đa', hint: '0 – 14' },
   { key: 'doMin', label: 'Oxy tối thiểu (mg/L)', hint: '0 – 20' },
-  { key: 'tempMax', label: 'Nhiệt độ tối đa (°C)', hint: '0 – 60' },
+  { key: 'doMax', label: 'Oxy tối đa (mg/L)', hint: '0 – 20' },
+  { key: 'turbidityMin', label: 'Độ đục tối thiểu (%)', hint: '0 – 100' },
   { key: 'turbidityMax', label: 'Độ đục tối đa (%)', hint: '0 – 100' },
 ];
 
@@ -34,22 +29,12 @@ export default function ThresholdsScreen() {
     try {
       setError('');
       const data = await api(`/ponds/${id}/thresholds`);
-      setForm({
-        phMin: String(data.phMin ?? DEFAULTS.phMin),
-        phMax: String(data.phMax ?? DEFAULTS.phMax),
-        doMin: String(data.doMin ?? DEFAULTS.doMin),
-        tempMax: String(data.tempMax ?? DEFAULTS.tempMax),
-        turbidityMax: String(data.turbidityMax ?? DEFAULTS.turbidityMax),
-      });
+      setForm(Object.fromEntries(
+        FIELDS.map((f) => [f.key, data[f.key] == null ? '' : String(data[f.key])])
+      ));
     } catch (e) {
       setError(e.message);
-      setForm({
-        phMin: String(DEFAULTS.phMin),
-        phMax: String(DEFAULTS.phMax),
-        doMin: String(DEFAULTS.doMin),
-        tempMax: String(DEFAULTS.tempMax),
-        turbidityMax: String(DEFAULTS.turbidityMax),
-      });
+      setForm(Object.fromEntries(FIELDS.map((f) => [f.key, ''])));
     }
   }, [id]);
 
@@ -61,15 +46,19 @@ export default function ThresholdsScreen() {
   };
 
   const validate = () => {
+    const tempMin = parseFloat(form.tempMin);
+    const tempMax = parseFloat(form.tempMax);
     const phMin = parseFloat(form.phMin);
     const phMax = parseFloat(form.phMax);
     const doMin = parseFloat(form.doMin);
-    const tempMax = parseFloat(form.tempMax);
+    const doMax = parseFloat(form.doMax);
+    const turbidityMin = parseFloat(form.turbidityMin);
     const turbidityMax = parseFloat(form.turbidityMax);
 
-    if ([phMin, phMax, doMin, tempMax, turbidityMax].some((v) => Number.isNaN(v))) {
-      return 'Vui lòng nhập đủ số hợp lệ cho 5 ngưỡng.';
-    }
+    const values = [tempMin, tempMax, phMin, phMax, doMin, doMax, turbidityMin, turbidityMax];
+    if (values.some((v) => !Number.isFinite(v))) return 'Vui lòng nhập đủ số hợp lệ cho 8 ngưỡng.';
+    if (tempMin < 0 || tempMax > 60) return 'Nhiệt độ phải nằm trong khoảng 0 – 60.';
+    if (!(tempMin < tempMax)) return 'Nhiệt độ tối thiểu phải nhỏ hơn nhiệt độ tối đa.';
     if (phMin < 0 || phMin > 14 || phMax < 0 || phMax > 14) {
       return 'pH phải nằm trong khoảng 0 – 14.';
     }
@@ -79,11 +68,9 @@ export default function ThresholdsScreen() {
     if (doMin < 0 || doMin > 20) {
       return 'Oxy tối thiểu phải trong khoảng 0 – 20.';
     }
-    if (tempMax < 0 || tempMax > 60) {
-      return 'Nhiệt độ tối đa phải trong khoảng 0 – 60.';
-    }
-    if (turbidityMax < 0 || turbidityMax > 100) {
-      return 'Độ đục tối đa phải trong khoảng 0 – 100.';
+    if (!(doMin < doMax) || doMax > 20) return 'Oxy tối thiểu phải nhỏ hơn oxy tối đa (0 – 20).';
+    if (turbidityMin < 0 || turbidityMax > 100 || !(turbidityMin < turbidityMax)) {
+      return 'Độ đục tối thiểu phải nhỏ hơn tối đa (0 – 100).';
     }
     return null;
   };
@@ -99,13 +86,7 @@ export default function ThresholdsScreen() {
     try {
       await api(`/ponds/${id}/thresholds`, {
         method: 'PUT',
-        body: {
-          phMin: parseFloat(form.phMin),
-          phMax: parseFloat(form.phMax),
-          doMin: parseFloat(form.doMin),
-          tempMax: parseFloat(form.tempMax),
-          turbidityMax: parseFloat(form.turbidityMax),
-        },
+        body: Object.fromEntries(FIELDS.map((f) => [f.key, Number(form[f.key])])),
       });
       Alert.alert('Đã lưu', 'Ngưỡng cảnh báo đã được cập nhật.');
     } catch (e) {
@@ -116,13 +97,7 @@ export default function ThresholdsScreen() {
   };
 
   const restoreDefaults = () => {
-    setForm({
-      phMin: String(DEFAULTS.phMin),
-      phMax: String(DEFAULTS.phMax),
-      doMin: String(DEFAULTS.doMin),
-      tempMax: String(DEFAULTS.tempMax),
-      turbidityMax: String(DEFAULTS.turbidityMax),
-    });
+    setForm(Object.fromEntries(FIELDS.map((f) => [f.key, ''])));
     setFieldError('');
   };
 
@@ -155,12 +130,12 @@ export default function ThresholdsScreen() {
             <PrimaryButton title="Lưu ngưỡng" busy={saving} onPress={save} />
 
             <TouchableOpacity style={styles.linkBtn} onPress={restoreDefaults}>
-              <Text style={styles.linkText}>Khôi phục mặc định</Text>
+              <Text style={styles.linkText}>Xóa ngưỡng để nhập lại</Text>
             </TouchableOpacity>
           </Card>
 
           <Text style={styles.note}>
-            Ngưỡng được lưu trên server và gửi tới ESP32. Thiết bị dùng ngưỡng này để cảnh báo và tự bật/tắt: sục khí tắt khi DO cao hơn doMin + 1, bơm tắt khi độ đục thấp hơn turbidityMax − 20.
+            Ngưỡng được lưu trên server và gửi tới ESP32. Hãy nhập đủ 8 giá trị phù hợp với loại thủy sản nuôi. Thiết bị cảnh báo khi chỉ số thấp hơn mức tối thiểu hoặc cao hơn mức tối đa.
           </Text>
         </>
       )}

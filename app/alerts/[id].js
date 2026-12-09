@@ -11,10 +11,18 @@ import { colors } from '../../src/theme';
 const TYPE_ICON = {
   ph_low: '🧪',
   ph_high: '🧪',
+  ph_normal: '🧪',
   do_low: '🫧',
+  do_high: '🫧',
+  do_normal: '🫧',
   temp_high: '🌡️',
+  temp_low: '🌡️',
+  temp_normal: '🌡️',
   turbidity_high: '🌫️',
+  turbidity_low: '🌫️',
+  turbidity_normal: '🌫️',
   device_offline: '📡',
+  device_online: '📡',
 };
 
 function formatTime(ts) {
@@ -160,7 +168,23 @@ export default function AlertsScreen() {
                   <Text style={[styles.message, unread && { fontWeight: '700' }]}>
                     {item.message || item.type}
                   </Text>
-                  {item.status === 'recovered' ? (
+                  {item.status === 'transition' ? (
+                    <Text
+                      style={
+                        item.state === 'normal' || item.state === 'online'
+                          ? styles.recovered
+                          : styles.open
+                      }
+                    >
+                      {item.state === 'normal'
+                        ? 'Đã chuyển về Bình thường · đã gửi thông báo'
+                        : item.state === 'online'
+                          ? 'Thiết bị đã kết nối lại · đã gửi thông báo'
+                          : item.state === 'offline'
+                            ? 'Thiết bị mất kết nối · đã gửi thông báo'
+                            : `Trạng thái ${item.state === 'low' ? 'Thấp' : 'Cao'} · đã gửi thông báo`}
+                    </Text>
+                  ) : item.status === 'recovered' ? (
                     <Text style={styles.recovered}>Đã hồi phục · không gửi thông báo</Text>
                   ) : item.status === 'open' ? (
                     <Text style={styles.open}>Đã gửi thông báo</Text>
