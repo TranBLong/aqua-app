@@ -1,10 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { api } from '../../src/api';
+import { uploadPondPhoto } from '../../src/storage';
 import { DangerButton, PrimaryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
 
 export default function EditPondScreen() {
@@ -19,6 +21,17 @@ export default function EditPondScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [photoUrl, setPhotoUrl] = useState(null);
+
+  const pickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (!result.canceled) setPhoto(result.assets[0].uri);
+  };
 
   const load = useCallback(async () => {
     setError('');
@@ -30,6 +43,8 @@ export default function EditPondScreen() {
       setLocation(data.location || '');
       setSpecies(data.species || '');
       setArea(data.area != null ? String(data.area) : '');
+      setPhotoUrl(data.photoUrl || null);
+      setPhoto(null);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -59,6 +74,7 @@ export default function EditPondScreen() {
 
     setBusy(true);
     try {
+      if (photo) body.photoUrl = await uploadPondPhoto(photo, id);
       await api(`/ponds/${id}`, { method: 'PUT', body });
       router.back();
     } catch (e) {
@@ -116,6 +132,15 @@ export default function EditPondScreen() {
       <Text style={styles.label}>Diện tích (m²)</Text>
       <TextInput style={styles.input} value={area} onChangeText={setArea} keyboardType="numeric" placeholder="500" />
 
+      <Text style={styles.label}>Ảnh đại diện ao</Text>
+      <TouchableOpacity style={styles.photoPicker} onPress={pickPhoto}>
+        {photo || photoUrl ? (
+          <Image source={{ uri: photo || photoUrl }} style={styles.photo} resizeMode="cover" />
+        ) : (
+          <Text style={styles.photoPlaceholder}>＋ Chọn ảnh ao</Text>
+        )}
+      </TouchableOpacity>
+
       <PrimaryButton title="Lưu thay đổi" busy={busy} onPress={submit} />
       <DangerButton title="Xóa ao" busy={busy} onPress={confirmDelete} style={{ marginTop: 12 }} />
     </ScrollView>
@@ -136,4 +161,10 @@ const styles = StyleSheet.create({
   btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
   btnDanger: { backgroundColor: '#c0392b', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 12 },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  photoPicker: {
+    height: 180, borderRadius: 12, overflow: 'hidden', backgroundColor: '#e8f1f6',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+  },
+  photo: { width: '100%', height: '100%' },
+  photoPlaceholder: { color: '#0b6e99', fontWeight: '700' },
 });

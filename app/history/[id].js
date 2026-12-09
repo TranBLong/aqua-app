@@ -58,7 +58,7 @@ export default function HistoryScreen() {
   const { width } = useWindowDimensions();
 
   const [range, setRange] = useState('24h');
-  const [interval, setInterval] = useState('raw');
+  const [intervalKey, setIntervalKey] = useState('raw');
   const [metric, setMetric] = useState('temp');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -84,22 +84,22 @@ export default function HistoryScreen() {
   const onSelectRange = (key) => {
     const iv = defaultInterval(key);
     setRange(key);
-    setInterval(iv);
+    setIntervalKey(iv);
     load(key, iv);
   };
 
   const onSelectInterval = (key) => {
-    setInterval(key);
+    setIntervalKey(key);
     load(range, key);
   };
 
   React.useEffect(() => {
-    load(range, interval);
+    load(range, intervalKey);
   }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load(range, interval);
+    await load(range, intervalKey);
     setRefreshing(false);
   };
 
@@ -210,10 +210,10 @@ export default function HistoryScreen() {
               {INTERVALS.map((iv) => (
                 <TouchableOpacity
                   key={iv.key}
-                  style={[styles.chip, interval === iv.key && styles.chipActive]}
+                  style={[styles.chip, intervalKey === iv.key && styles.chipActive]}
                   onPress={() => onSelectInterval(iv.key)}
                 >
-                  <Text style={[styles.chipText, interval === iv.key && styles.chipTextActive]}>{iv.label}</Text>
+                  <Text style={[styles.chipText, intervalKey === iv.key && styles.chipTextActive]}>{iv.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -292,7 +292,7 @@ export default function HistoryScreen() {
                       adjustToWidth
                     />
                   )}
-                  <Text style={styles.mutedCenter}>{data.length} điểm · interval={interval}</Text>
+                  <Text style={styles.mutedCenter}>{data.length} điểm · interval={intervalKey}</Text>
                 </View>
 
                 <Text style={styles.sectionLabel}>Bảng dữ liệu (tối đa 200 dòng gần nhất)</Text>

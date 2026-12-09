@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity,
+  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { api } from '../src/api';
+import { uploadPondPhoto } from '../src/storage';
 import { PrimaryButton, ErrorBanner } from '../src/ui';
 
 export default function AddPondScreen() {
@@ -15,6 +17,16 @@ export default function AddPondScreen() {
   const [area, setArea] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [photo, setPhoto] = useState(null);
+
+  const pickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (!result.canceled) setPhoto(result.assets[0].uri);
+  };
 
   const submit = async () => {
     setError('');
@@ -24,6 +36,7 @@ export default function AddPondScreen() {
     if (area.trim()) body.area = Number(area);
     setBusy(true);
     try {
+      if (photo) body.photoUrl = await uploadPondPhoto(photo, pondId);
       await api('/ponds', { method: 'POST', body });
       router.back();
     } catch (e) {
@@ -53,6 +66,15 @@ export default function AddPondScreen() {
       <Text style={styles.label}>Diện tích (m²)</Text>
       <TextInput style={styles.input} value={area} onChangeText={setArea} keyboardType="numeric" placeholder="500" />
 
+      <Text style={styles.label}>Ảnh đại diện ao</Text>
+      <TouchableOpacity style={styles.photoPicker} onPress={pickPhoto}>
+        {photo ? (
+          <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
+        ) : (
+          <Text style={styles.photoPlaceholder}>＋ Chọn ảnh ao</Text>
+        )}
+      </TouchableOpacity>
+
       <ErrorBanner message={error} />
       <PrimaryButton title="Tạo ao" busy={busy} onPress={submit} />
     </ScrollView>
@@ -67,6 +89,12 @@ const styles = StyleSheet.create({
     borderColor: '#d5e3ea', fontSize: 16, marginBottom: 8,
   },
   error: { color: '#c0392b', marginVertical: 10 },
+  photoPicker: {
+    height: 180, borderRadius: 12, overflow: 'hidden', backgroundColor: '#e8f1f6',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+  },
+  photo: { width: '100%', height: '100%' },
+  photoPlaceholder: { color: '#0b6e99', fontWeight: '700' },
   btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

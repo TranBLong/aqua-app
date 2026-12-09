@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, RefreshControl, StyleSheet,
+  ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet,
   Text, TouchableOpacity, View,
 } from 'react-native';
 import { Stack, useRouter, useFocusEffect } from 'expo-router';
@@ -10,11 +10,13 @@ import { api } from '../src/api';
 import { useAuth } from '../src/AuthContext';
 import { colors } from '../src/theme';
 import { Badge, EmptyState, ErrorBanner, ScreenLoading } from '../src/ui';
+import { isDeviceOnline } from '../src/utils';
 
 // Một thẻ ao: đăng ký lắng nghe realtime pondsLatest/{id}
 function PondCard({ pond, onPress }) {
   const [latest, setLatest] = useState(pond.latest || null);
   const [unread, setUnread] = useState(0);
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     const unsubLatest = onValue(ref(db, `pondsLatest/${pond.id}`), (snap) =>
@@ -34,7 +36,12 @@ function PondCard({ pond, onPress }) {
     };
   }, [pond.id]);
 
-  const online = !!latest?.online;
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const online = isDeviceOnline(latest, now);
   const fmt = (v, d = 1) => (typeof v === 'number' ? v.toFixed(d) : '--');
   const borderColor = unread > 0 ? colors.error : online ? colors.success : '#ccc';
 
@@ -52,6 +59,13 @@ function PondCard({ pond, onPress }) {
         <Badge tone={online ? 'online' : 'offline'} label={online ? '● Online' : '○ Offline'} />
       </View>
       {!!pond.species && <Text style={styles.muted}>{pond.species}{pond.location ? ` · ${pond.location}` : ''}</Text>}
+      {!!pond.photoUrl && (
+        <Image
+          source={{ uri: pond.photoUrl }}
+          style={{ width: '100%', height: 150, borderRadius: 10, marginTop: 12 }}
+          resizeMode="cover"
+        />
+      )}
       <View style={styles.metrics}>
         <Metric label="Nhiệt độ" value={`${fmt(latest?.temp)}°C`} />
         <Metric label="pH" value={fmt(latest?.ph, 2)} />
@@ -73,7 +87,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const [ponds, setPonds] = useState(null);
-  const [onlineMap, setOnlineMap] = useState({});
+  const [latestMap, setLatestMap] = useState({});
+  const [now, setNow] = useState(Date.now());
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -91,15 +106,19 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { if (user) load(); }, [user, load]));
 
   useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (!ponds?.length) {
-      setOnlineMap({});
+      setLatestMap({});
       return undefined;
     }
-    setOnlineMap(Object.fromEntries(ponds.map((p) => [p.id, !!p.latest?.online])));
+    setLatestMap(Object.fromEntries(ponds.map((p) => [p.id, p.latest])));
     const unsubs = ponds.map((p) =>
       onValue(ref(db, `pondsLatest/${p.id}`), (snap) => {
-        const online = snap.val()?.online === true;
-        setOnlineMap((prev) => (prev[p.id] === online ? prev : { ...prev, [p.id]: online }));
+        setLatestMap((prev) => ({ ...prev, [p.id]: snap.val() }));
       })
     );
     return () => {
@@ -145,7 +164,7 @@ export default function HomeScreen() {
               {ponds.length > 0 && (
                 <View style={styles.summaryBar}>
                   <Text style={styles.summaryText}>
-                    {ponds.filter((p) => onlineMap[p.id]).length} ao online / tổng {ponds.length} ao
+                    {ponds.filter((p) => isDeviceOnline(latestMap[p.id], now)).length} ao online / tổng {ponds.length} ao
                   </Text>
                 </View>
               )}

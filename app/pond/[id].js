@@ -10,6 +10,7 @@ import { db } from '../../src/firebase';
 import { api } from '../../src/api';
 import { colors } from '../../src/theme';
 import { Card, SectionTitle, ErrorBanner } from '../../src/ui';
+import { isDeviceOnline } from '../../src/utils';
 
 const METRICS = [
   { key: 'temp', label: 'Nhiệt độ', unit: '°C', color: '#e67e22' },
@@ -36,6 +37,12 @@ export default function PondDetail() {
   const [pondName, setPondName] = useState(name || 'Chi tiết ao');
   const [thresholds, setThresholds] = useState(null);
   const [historyError, setHistoryError] = useState('');
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   const loadPond = useCallback(async () => {
     try {
@@ -86,7 +93,7 @@ export default function PondDetail() {
 
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
-  const online = !!latest?.online;
+  const online = isDeviceOnline(latest, now);
   const isAuto = (latest?.mode || 'auto') === 'auto';
 
   const send = async (key, body) => {

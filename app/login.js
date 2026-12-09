@@ -25,7 +25,7 @@ export default function LoginScreen() {
     if (!password) return setError('Bạn chưa nhập mật khẩu');
     setBusy(true);
     try {
-      if (isRegister) await register(name, email, password);
+      if (isRegister) await register(email, password, name);
       else await login(email, password);
       // Đăng nhập xong, Gate trong _layout tự chuyển về Home
     } catch (e) {
