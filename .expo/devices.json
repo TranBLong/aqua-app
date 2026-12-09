@@ -1,8 +1,12 @@
 {
   "devices": [
     {
+      "installationId": "7a2cb009-279d-4350-a5e0-1c117a7a8fe2",
+      "lastUsed": 1796847977922
+    },
+    {
       "installationId": "2485d912-e647-4c7d-918a-b060ea992cca",
-      "lastUsed": 1796846051640
+      "lastUsed": 1796847858965
     }
   ]
 }
