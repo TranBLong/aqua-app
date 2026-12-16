@@ -11,6 +11,7 @@ import { api } from '../../src/api';
 import { colors } from '../../src/theme';
 import { Card, SectionTitle, ErrorBanner } from '../../src/ui';
 import { isDeviceOnline } from '../../src/utils';
+import { useMqtt } from '../../src/hooks/useMqtt';
 
 const METRICS = [
   { key: 'temp', label: 'Nhiệt độ', unit: '°C', color: '#e67e22' },
@@ -26,6 +27,12 @@ const DEVICES = [
 
 export default function PondDetail() {
   const { id, name } = useLocalSearchParams();
+  const {
+    connected: mqttConnected,
+    latest: mqttLatest,
+    status: mqttStatus,
+    publish: mqttPublish,
+  } = useMqtt(id);
   const router = useRouter();
   const { width } = useWindowDimensions();
 
@@ -93,15 +100,57 @@ export default function PondDetail() {
 
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
-  const online = isDeviceOnline(latest, now);
-  const isAuto = (latest?.mode || 'auto') === 'auto';
+  // Firebase vẫn là nguồn dữ liệu dự phòng.
+  // MQTT bổ sung dữ liệu mới nhất khi đang kết nối.
+  const displayLatest = {
+    ...(latest || {}),
+    ...(mqttLatest || {}),
+  };
+
+  const online =
+    isDeviceOnline(latest, now) ||
+    mqttStatus.device === 'online';
+
+  const isAuto = (displayLatest.mode || 'auto') === 'auto';
 
   const send = async (key, body) => {
-    if (!online) return Alert.alert('Thiết bị offline', 'Chạy Wokwi và đợi thiết bị online rồi thử lại.');
+    if (!online) {
+      return Alert.alert(
+        'Thiết bị offline',
+        'Chạy Wokwi và đợi thiết bị online rồi thử lại.'
+      );
+    }
+
     setBusyKey(key);
+
     try {
-      await api(`/ponds/${id}/control`, { method: 'POST', body });
-      // Không cần cập nhật state: ESP32 publish lại ngay, Firebase realtime sẽ đẩy về
+      // Cho ăn ngay luôn đi qua REST để backend ghi nhật ký.
+      if (key !== 'feeder' && mqttConnected) {
+        let command;
+
+        if (key === 'mode') {
+          command = `mode:${body.mode}`;
+        } else {
+          command = `${key}:${body.state ? 1 : 0}`;
+        }
+
+        try {
+          mqttPublish(command);
+          return;
+        } catch (mqttError) {
+          console.warn(
+            '[MQTT] Publish thất bại, chuyển sang REST:',
+            mqttError.message
+          );
+        }
+      }
+
+      // MQTT mất kết nối hoặc đang cho ăn:
+      // giữ nguyên API hiện tại.
+      await api(`/ponds/${id}/control`, {
+        method: 'POST',
+        body,
+      });
     } catch (e) {
       Alert.alert('Không gửi được lệnh', e.message);
     } finally {
@@ -142,6 +191,24 @@ export default function PondDetail() {
         </Text>
         {latest?.deviceAlert && <Text style={styles.warn}>⚠ Có cảnh báo</Text>}
       </View>
+      <Text
+        style={[
+          styles.mqttBadge,
+          {
+            color: mqttConnected
+              ? '#1b7f45'
+              : mqttStatus.connection === 'reconnecting'
+                ? '#d68910'
+                : '#c0392b',
+          },
+        ]}
+      >
+        {mqttConnected
+          ? '● MQTT: đã kết nối'
+          : mqttStatus.connection === 'reconnecting'
+            ? '◌ MQTT: đang kết nối lại'
+            : '○ MQTT: mất kết nối'}
+      </Text>
 
       <View style={styles.actionRow}>
         <TouchableOpacity
@@ -183,16 +250,16 @@ export default function PondDetail() {
             style={[styles.tile, metric === x.key && { borderColor: x.color, borderWidth: 2 }]}
             onPress={() => setMetric(x.key)}
           >
-            <Text style={[styles.tileValue, { color: valueColor(x.key, latest?.[x.key]) }]}>
-              {typeof latest?.[x.key] === 'number' ? latest[x.key].toFixed(x.key === 'ph' || x.key === 'do' ? 2 : 1) : '--'}
+            <Text style={[styles.tileValue, { color: valueColor(x.key, displayLatest?.[x.key]) }]}>
+              {typeof displayLatest?.[x.key] === 'number' ? displayLatest[x.key].toFixed(x.key === 'ph' || x.key === 'do' ? 2 : 1) : '--'}
               <Text style={styles.tileUnit}> {x.unit}</Text>
             </Text>
             <Text style={styles.tileLabel}>{x.label}</Text>
-            {!!metricState(x.key, latest?.[x.key]) && (
+            {!!metricState(x.key, displayLatest?.[x.key]) && (
               <Text style={styles.metricState}>
-                {metricState(x.key, latest?.[x.key]) === 'low'
+                {metricState(x.key, displayLatest?.[x.key]) === 'low'
                   ? 'Thấp'
-                  : metricState(x.key, latest?.[x.key]) === 'high'
+                  : metricState(x.key, displayLatest?.[x.key]) === 'high'
                     ? 'Cao'
                     : 'Bình thường'}
               </Text>
@@ -268,7 +335,7 @@ export default function PondDetail() {
           <View key={d.key} style={styles.ctrlRow}>
             <Text style={styles.ctrlLabel}>{d.icon} {d.label}</Text>
             <Switch
-              value={!!latest?.[d.key]}
+              value={!!displayLatest?.[d.key]}
               disabled={!online || busyKey === d.key}
               onValueChange={(v) => send(d.key, { device: d.key, state: v })}
             />
@@ -281,7 +348,7 @@ export default function PondDetail() {
           onPress={() => send('feeder', { device: 'feeder', state: true })}
         >
           <Text style={styles.feedText}>
-            {latest?.feeder ? '🍤 Đang cho ăn...' : '🍤 Cho ăn ngay'}
+            {displayLatest?.feeder ? '🍤 Đang cho ăn...' : '🍤 Cho ăn ngay'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -293,6 +360,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f2f8fb' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   badge: { fontWeight: '700', fontSize: 15 },
+  mqttBadge: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 6,
+  },
   warn: { color: '#c0392b', fontWeight: '700' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   actionBtn: {
