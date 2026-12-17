@@ -39,7 +39,8 @@ export function useSchedules(pondId) {
     try {
       const data = await api(`/ponds/${pondId}/feeding-logs?limit=30`);
       setLogs(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (e) {
+      setError(`Không tải được lịch sử cho ăn: ${e.message}`);
       setLogs((old) => old || []);
     }
   }, [pondId]);
@@ -174,7 +175,10 @@ export function useSchedules(pondId) {
         method: 'POST',
         body: { device: 'feeder', state: true },
       });
-      setTimeout(() => loadLogs(), 1000);
+      // Đợi backend ghi lịch sử rồi tải lại
+      setTimeout(() => {
+        loadLogs();
+      }, 2000);
     } catch (e) {
       const msg = e.message && (e.message.includes('409') || /offline/i.test(e.message))
         ? 'Thiết bị đang offline'
