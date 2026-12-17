@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { HISTORY_INTERVALS, HISTORY_PRESETS, METRICS } from '../../src/constants';
-import { ErrorBanner, FilterChip, ScreenLoading, shared } from '../../src/ui';
+import { ErrorBanner, FilterChip, RetryButton, ScreenLoading, shared } from '../../src/ui';
 import { usePondHistory } from '../../src/hooks/usePondHistory';
 import { HistoryChart } from '../../src/components/HistoryChart';
 import { HistoryRow, HistoryTableHead } from '../../src/components/HistoryTable';
@@ -66,6 +66,9 @@ export default function HistoryScreen() {
               {history.exporting ? <ActivityIndicator color="#fff" /> : <Text style={styles.exportText}>📥 Xuất CSV</Text>}
             </TouchableOpacity>
             <ErrorBanner message={history.error} />
+            {!!history.error && (
+              <RetryButton onPress={history.onRefresh} busy={history.refreshing} />
+            )}
             {history.data === null && <ScreenLoading label="Đang tải lịch sử…" />}
             {history.data !== null && (
               <>

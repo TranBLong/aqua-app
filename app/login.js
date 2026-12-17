@@ -18,16 +18,38 @@ export default function LoginScreen() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
 
+  const validateForm = () => {
+    const errors = {};
+
+    const normalizedEmail = email.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!normalizedEmail) {
+      errors.email = 'Vui lòng nhập email.';
+    } else if (!emailRegex.test(normalizedEmail)) {
+      errors.email = 'Email không đúng định dạng.';
+    }
+
+    if (!password) {
+      errors.password = 'Vui lòng nhập mật khẩu.';
+    } else if (password.length < 6) {
+      errors.password = 'Mật khẩu phải có ít nhất 6 ký tự.';
+    }
+
+    return errors;
+  };
+
   const submit = async () => {
     setError('');
     setInfo('');
-    if (!email.trim()) return setError('Bạn chưa nhập email');
-    if (!password) return setError('Bạn chưa nhập mật khẩu');
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) return;
+
     setBusy(true);
     try {
-      if (isRegister) await register(email, password, name);
-      else await login(email, password);
-      // Đăng nhập xong, Gate trong _layout tự chuyển về Home
+      if (isRegister) await register(email.trim(), password, name);
+      else await login(email.trim(), password);
     } catch (e) {
       setError(authErrorMessage(e));
     } finally {
@@ -71,6 +93,9 @@ export default function LoginScreen() {
               value={email}
               onChangeText={setEmail}
             />
+            {!!validateForm().email && (
+              <Text style={styles.fieldError}>{validateForm().email}</Text>
+            )}
             <TextInput
               style={styles.input}
               placeholder="Mật khẩu"
@@ -79,6 +104,9 @@ export default function LoginScreen() {
               onChangeText={setPassword}
               onSubmitEditing={submit}
             />
+            {!!validateForm().password && (
+              <Text style={styles.fieldError}>{validateForm().password}</Text>
+            )}
 
             {!isRegister && (
               <TouchableOpacity onPress={forgot} disabled={busy}>
@@ -92,6 +120,7 @@ export default function LoginScreen() {
             <PrimaryButton
               title={isRegister ? 'Đăng ký' : 'Đăng nhập'}
               busy={busy}
+              disabled={Object.keys(validateForm()).length > 0}
               onPress={submit}
             />
 
@@ -118,6 +147,12 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: '#d5e3ea', fontSize: 16,
   },
   error: { color: '#c0392b', marginBottom: 12, textAlign: 'center' },
+  fieldError: {
+    color: '#ffcccc',
+    fontSize: 12,
+    marginBottom: 10,
+    marginTop: -6,
+  },
   btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   link: { color: '#0b6e99', textAlign: 'center', marginTop: 18 },

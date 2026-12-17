@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { api } from '../api';
+import { api, subscribeNetworkRecovery } from '../api';
 import { API_URL } from '../config';
 import { auth } from '../firebase';
 import { HISTORY_PRESETS } from '../constants';
@@ -54,6 +54,14 @@ export function usePondHistory(pondId) {
   useEffect(() => {
     load('24h', 'raw');
   }, [load]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(() => {
+      load(range, intervalKey);
+    });
+
+    return unsubscribe;
+  }, [load, range, intervalKey]);
 
   const onRefresh = async () => {
     setRefreshing(true);

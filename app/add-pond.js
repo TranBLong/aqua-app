@@ -28,12 +28,45 @@ export default function AddPondScreen() {
     if (!result.canceled) setPhoto(result.assets[0].uri);
   };
 
+  const validateForm = () => {
+    const errors = {};
+
+    if (!name.trim()) {
+      errors.name = 'Vui lòng nhập tên ao.';
+    } else if (name.trim().length > 60) {
+      errors.name = 'Tên ao tối đa 60 ký tự.';
+    }
+
+    if (!/^[a-z0-9_]{3,30}$/.test(pondId)) {
+      errors.pondId = 'pondId chỉ gồm chữ thường a-z, số 0-9 và dấu _ (3–30 ký tự).';
+    }
+
+    if (!area.trim()) {
+      errors.area = 'Vui lòng nhập diện tích ao.';
+    } else {
+      const n = Number(area);
+      if (!Number.isFinite(n) || n <= 0) {
+        errors.area = 'Diện tích phải là số lớn hơn 0.';
+      }
+    }
+
+    return errors;
+  };
+
   const submit = async () => {
     setError('');
-    if (!name.trim()) return setError('Bạn chưa nhập tên ao');
-    if (!/^[a-z0-9_-]{3,30}$/.test(pondId)) return setError('pondId chỉ gồm a-z, 0-9, _, - (3-30 ký tự)');
-    const body = { name: name.trim(), pondId, location: location.trim(), species: species.trim() };
-    if (area.trim()) body.area = Number(area);
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) return;
+
+    const body = {
+      name: name.trim(),
+      pondId,
+      location: location.trim(),
+      species: species.trim(),
+      area: Number(area),
+    };
+
     setBusy(true);
     try {
       if (photo) body.photoUrl = await uploadPondPhoto(photo, pondId);
@@ -50,12 +83,18 @@ export default function AddPondScreen() {
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.label}>Tên ao *</Text>
       <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Ao số 1" />
+      {!!validateForm().name && (
+        <Text style={styles.fieldError}>{validateForm().name}</Text>
+      )}
 
       <Text style={styles.label}>pondId * (phải trùng POND_ID trong firmware)</Text>
       <TextInput
         style={styles.input} value={pondId} onChangeText={(t) => setPondId(t.toLowerCase())}
         autoCapitalize="none" placeholder="pond1"
       />
+      {!!validateForm().pondId && (
+        <Text style={styles.fieldError}>{validateForm().pondId}</Text>
+      )}
 
       <Text style={styles.label}>Vị trí</Text>
       <TextInput style={styles.input} value={location} onChangeText={setLocation} placeholder="Đà Nẵng" />
@@ -65,6 +104,9 @@ export default function AddPondScreen() {
 
       <Text style={styles.label}>Diện tích (m²)</Text>
       <TextInput style={styles.input} value={area} onChangeText={setArea} keyboardType="numeric" placeholder="500" />
+      {!!validateForm().area && (
+        <Text style={styles.fieldError}>{validateForm().area}</Text>
+      )}
 
       <Text style={styles.label}>Ảnh đại diện ao</Text>
       <TouchableOpacity style={styles.photoPicker} onPress={pickPhoto}>
@@ -76,7 +118,12 @@ export default function AddPondScreen() {
       </TouchableOpacity>
 
       <ErrorBanner message={error} />
-      <PrimaryButton title="Tạo ao" busy={busy} onPress={submit} />
+      <PrimaryButton
+        title="Tạo ao"
+        busy={busy}
+        disabled={Object.keys(validateForm()).length > 0}
+        onPress={submit}
+      />
     </ScrollView>
   );
 }
@@ -89,6 +136,12 @@ const styles = StyleSheet.create({
     borderColor: '#d5e3ea', fontSize: 16, marginBottom: 8,
   },
   error: { color: '#c0392b', marginVertical: 10 },
+  fieldError: {
+    color: '#c0392b',
+    fontSize: 12,
+    marginBottom: 8,
+    marginTop: -4,
+  },
   photoPicker: {
     height: 180, borderRadius: 12, overflow: 'hidden', backgroundColor: '#e8f1f6',
     alignItems: 'center', justifyContent: 'center', marginBottom: 12,

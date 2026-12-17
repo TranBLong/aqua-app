@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { api } from '../api';
+import { api, subscribeNetworkRecovery } from '../api';
 import { ALL_WEEK_DAYS, MAX_SCHEDULES, TIME_REGEX } from '../constants';
 
 /**
@@ -50,6 +50,11 @@ export function useSchedules(pondId) {
   }, [loadSchedules, loadLogs]);
 
   useFocusEffect(useCallback(() => { loadAll(); }, [loadAll]));
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(loadAll);
+    return unsubscribe;
+  }, [loadAll]);
 
   const onRefresh = async () => {
     setRefreshing(true);

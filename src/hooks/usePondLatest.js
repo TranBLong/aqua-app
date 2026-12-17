@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { onValue, orderByChild, limitToLast, query, ref } from 'firebase/database';
-import { api } from '../api';
+import { api, subscribeNetworkRecovery } from '../api';
 import { db } from '../firebase';
 import { isDeviceOnline } from '../utils';
 import { useMqtt } from './useMqtt';
@@ -79,6 +79,15 @@ export function usePondLatest(pondId, initialName) {
   }, [pondId]);
 
   useEffect(() => { loadHistory(); }, [loadHistory]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(() => {
+      loadPond();
+      loadHistory();
+    });
+
+    return unsubscribe;
+  }, [loadPond, loadHistory]);
 
   const displayLatest = { ...(latest || {}), ...(mqttLatest || {}) };
   const online = isDeviceOnline(latest, now) || mqttStatus.device === 'online';

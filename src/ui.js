@@ -79,6 +79,20 @@ export function SectionTitle({ children, style }) {
   return <Text style={[styles.sectionTitle, style]}>{children}</Text>;
 }
 
+export function RetryButton({ onPress, title = 'Thử lại', busy = false }) {
+  return (
+    <TouchableOpacity
+      style={[styles.retryButton, busy && { opacity: 0.6 }]}
+      onPress={onPress}
+      disabled={busy}
+    >
+      {busy
+        ? <ActivityIndicator color="#fff" />
+        : <Text style={styles.retryText}>{title}</Text>}
+    </TouchableOpacity>
+  );
+}
+
 /** Chip lọc (lịch sử, preset). active: đang chọn. */
 export function FilterChip({ label, active, onPress, activeColor }) {
   return (
@@ -123,6 +137,18 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   loadingLabel: { color: colors.muted, marginTop: 12, textAlign: 'center' },
   sectionTitle: { fontWeight: '700', fontSize: 16, color: colors.primaryDark, marginBottom: 10 },
+  retryButton: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    marginVertical: 8,
+  },
+  retryText: {
+    color: colors.white,
+    fontWeight: '700',
+  },
 });
 
 /** Style lặp lại giữa màn ao, lịch sử và lịch cho ăn. */

@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { MAX_SCHEDULES } from '../../src/constants';
-import { shared } from '../../src/ui';
+import { ErrorBanner, RetryButton, shared } from '../../src/ui';
 import { useSchedules } from '../../src/hooks/useSchedules';
 import { ScheduleItem } from '../../src/components/ScheduleItem';
 import { ScheduleForm } from '../../src/components/ScheduleForm';
@@ -36,7 +36,12 @@ export default function SchedulesScreen() {
           refreshControl={<RefreshControl refreshing={schedule.refreshing} onRefresh={schedule.onRefresh} />}
           ListHeaderComponent={
             <View>
-              {!!schedule.error && <Text style={shared.errorText}>{schedule.error}</Text>}
+              {!!schedule.error && (
+                <>
+                  <ErrorBanner message={schedule.error} />
+                  <RetryButton onPress={schedule.onRefresh} busy={schedule.refreshing} />
+                </>
+              )}
               {!schedule.canAdd && (
                 <Text style={styles.limitHint}>Đã đủ {MAX_SCHEDULES} lịch — xóa bớt để thêm mới.</Text>
               )}

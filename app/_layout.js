@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
+import NetInfo from '@react-native-community/netinfo';
 import { AuthProvider, useAuth } from '../src/AuthContext';
+import ErrorBoundary from '../src/components/ErrorBoundary';
 import { colors } from '../src/theme';
 
 function Splash() {
@@ -85,11 +87,37 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setIsOffline(
+        state.isConnected === false ||
+        state.isInternetReachable === false
+      );
+    });
+
+    return unsubscribe;
+  }, []);
+
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <Gate />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <StatusBar style="light" />
+
+        {isOffline && (
+          <View style={styles.networkBanner}>
+            <Text style={styles.networkText}>
+              📡 Mất kết nối mạng
+            </Text>
+          </View>
+        )}
+
+        <View style={{ flex: 1 }}>
+          <Gate />
+        </View>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -98,4 +126,15 @@ const styles = StyleSheet.create({
   logo: { fontSize: 64 },
   title: { color: '#fff', fontSize: 32, fontWeight: '800', marginTop: 8 },
   sub: { color: colors.splashSub, marginTop: 4 },
+  networkBanner: {
+    backgroundColor: '#fff3cd',
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ffe08a',
+  },
+  networkText: {
+    color: '#856404',
+    fontWeight: '700',
+  },
 });

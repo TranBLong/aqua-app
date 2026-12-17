@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { DAY_LABELS } from '../constants';
+import { TIME_REGEX, DAY_LABELS } from '../constants';
 import { formatTimeInput } from '../utils';
 
 /**
@@ -11,6 +11,14 @@ export function ScheduleForm({
   formLabel, setFormLabel, formEnabled, setFormEnabled,
   formError, saving, onClose, onSave,
 }) {
+  const timeError = formTime && !TIME_REGEX.test(formTime)
+    ? 'Giờ phải đúng định dạng HH:mm (00:00–23:59).'
+    : '';
+
+  const daysError = formDays.length === 0
+    ? 'Chọn ít nhất một ngày.'
+    : '';
+
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.modalOverlay}>
@@ -26,6 +34,7 @@ export function ScheduleForm({
             keyboardType="number-pad"
             maxLength={5}
           />
+          {!!timeError && <Text style={styles.error}>{timeError}</Text>}
           <Text style={styles.fieldLabel}>Ngày trong tuần</Text>
           <View style={styles.daysRow}>
             {DAY_LABELS.map((label, day) => {
@@ -41,6 +50,7 @@ export function ScheduleForm({
               );
             })}
           </View>
+          {!!daysError && <Text style={styles.error}>{daysError}</Text>}
           <Text style={styles.fieldLabel}>Nhãn (tùy chọn)</Text>
           <TextInput
             style={styles.input}
@@ -59,8 +69,17 @@ export function ScheduleForm({
             <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
               <Text style={styles.cancelText}>Hủy</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={onSave} disabled={saving}>
-              <Text style={styles.saveText}>{saving ? 'Đang lưu...' : 'Lưu'}</Text>
+            <TouchableOpacity
+              style={[
+                styles.saveBtn,
+                (saving || !!timeError || !!daysError) && { opacity: 0.6 },
+              ]}
+              onPress={onSave}
+              disabled={saving || !!timeError || !!daysError}
+            >
+              <Text style={styles.saveText}>
+                {saving ? 'Đang lưu...' : 'Lưu'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

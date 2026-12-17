@@ -1,13 +1,13 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { api } from '../../src/api';
+import { api, subscribeNetworkRecovery } from '../../src/api';
 import { uploadPondPhoto } from '../../src/storage';
-import { DangerButton, PrimaryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
+import { DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
 
 export default function EditPondScreen() {
   const { id } = useLocalSearchParams();
@@ -53,6 +53,11 @@ export default function EditPondScreen() {
   }, [id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(load);
+    return unsubscribe;
+  }, [load]);
 
   const submit = async () => {
     setError('');
@@ -115,6 +120,7 @@ export default function EditPondScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <ErrorBanner message={error} />
+      {!!error && <RetryButton onPress={load} busy={loading} />}
 
       <Text style={styles.label}>Tên ao *</Text>
       <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Ao số 1" maxLength={60} />

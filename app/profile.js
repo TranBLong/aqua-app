@@ -1,14 +1,14 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { updateProfile } from 'firebase/auth';
-import { api } from '../src/api';
+import { api, subscribeNetworkRecovery } from '../src/api';
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { auth } from '../src/firebase';
-import { Card, DangerButton, PrimaryButton, ScreenLoading, ErrorBanner, SectionTitle } from '../src/ui';
+import { Card, DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner, SectionTitle } from '../src/ui';
 
 export default function ProfileScreen() {
   const { user, logout, changePassword } = useAuth();
@@ -43,6 +43,11 @@ export default function ProfileScreen() {
   }, [user]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(load);
+    return unsubscribe;
+  }, [load]);
 
   const saveProfile = async () => {
     setError('');
@@ -127,6 +132,7 @@ export default function ProfileScreen() {
         />
 
         <ErrorBanner message={error} />
+        {!!error && <RetryButton onPress={load} busy={loading} />}
         {!!okMsg && <Text style={styles.ok}>{okMsg}</Text>}
 
         <PrimaryButton title="Lưu hồ sơ" busy={saving} onPress={saveProfile} />

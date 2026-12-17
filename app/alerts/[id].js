@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, FlatList, RefreshControl, StyleSheet,
   Text, TouchableOpacity, View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { api } from '../../src/api';
-import { Badge, Card, EmptyState, ErrorBanner, ScreenLoading } from '../../src/ui';
+import { api, subscribeNetworkRecovery } from '../../src/api';
+import { Badge, Card, EmptyState, ErrorBanner, RetryButton, ScreenLoading } from '../../src/ui';
 
 const TYPE_ICON = {
   ph_low: '🧪',
@@ -54,6 +54,11 @@ export default function AlertsScreen() {
   }, [id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(load);
+    return unsubscribe;
+  }, [load]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -138,8 +143,15 @@ export default function AlertsScreen() {
           ListEmptyComponent={
             <View>
               <ErrorBanner message={error} />
+              {!!error && <RetryButton onPress={load} />}
               <EmptyState
-                title={filter === 'unread' ? 'Không còn cảnh báo chưa đọc.' : 'Chưa có cảnh báo nào.'}
+                title={
+                  error
+                    ? 'Không tải được cảnh báo.'
+                    : filter === 'unread'
+                      ? 'Không còn cảnh báo chưa đọc.'
+                      : 'Chưa có cảnh báo nào.'
+                }
               />
             </View>
           }

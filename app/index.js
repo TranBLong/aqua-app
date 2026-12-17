@@ -6,10 +6,10 @@ import {
 import { Stack, useRouter, useFocusEffect } from 'expo-router';
 import { ref, onValue, query, orderByChild, limitToLast } from 'firebase/database';
 import { db } from '../src/firebase';
-import { api } from '../src/api';
+import { api, subscribeNetworkRecovery } from '../src/api';
 import { useAuth } from '../src/AuthContext';
 import { colors } from '../src/theme';
-import { Badge, EmptyState, ErrorBanner, ScreenLoading } from '../src/ui';
+import { Badge, EmptyState, ErrorBanner, RetryButton, ScreenLoading } from '../src/ui';
 import { isDeviceOnline } from '../src/utils';
 
 // Một thẻ ao: đăng ký lắng nghe realtime pondsLatest/{id}
@@ -106,6 +106,14 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { if (user) load(); }, [user, load]));
 
   useEffect(() => {
+    const unsubscribe = subscribeNetworkRecovery(() => {
+      if (user) load();
+    });
+
+    return unsubscribe;
+  }, [user, load]);
+
+  useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(timer);
   }, []);
@@ -161,6 +169,7 @@ export default function HomeScreen() {
             <View>
               <Text style={styles.hello}>Xin chào, {user?.displayName || user?.email}</Text>
               {!!error && <ErrorBanner message={error} />}
+              {!!error && <RetryButton onPress={load} />}
               {ponds.length > 0 && (
                 <View style={styles.summaryBar}>
                   <Text style={styles.summaryText}>
