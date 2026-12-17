@@ -6,7 +6,6 @@ import {
 import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { api } from '../../src/api';
 import { Badge, Card, EmptyState, ErrorBanner, ScreenLoading } from '../../src/ui';
-import { colors } from '../../src/theme';
 
 const TYPE_ICON = {
   ph_low: '🧪',

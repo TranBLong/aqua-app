@@ -28,9 +28,7 @@ function Gate() {
 
   useEffect(() => {
     // Thông báo khi app đang mở
-    notifListener.current = Notifications.addNotificationReceivedListener((notification) => {
-      console.log('[push] received', notification.request.content);
-    });
+    notifListener.current = Notifications.addNotificationReceivedListener(() => {});
 
     // User bấm vào thông báo
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {

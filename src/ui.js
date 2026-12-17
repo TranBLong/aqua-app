@@ -79,6 +79,22 @@ export function SectionTitle({ children, style }) {
   return <Text style={[styles.sectionTitle, style]}>{children}</Text>;
 }
 
+/** Chip lọc (lịch sử, preset). active: đang chọn. */
+export function FilterChip({ label, active, onPress, activeColor }) {
+  return (
+    <TouchableOpacity
+      style={[
+        shared.chip,
+        active && !activeColor && shared.chipActive,
+        active && activeColor && { backgroundColor: activeColor, borderColor: activeColor },
+      ]}
+      onPress={onPress}
+    >
+      <Text style={[shared.chipText, active && shared.chipTextActive]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
@@ -107,4 +123,25 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   loadingLabel: { color: colors.muted, marginTop: 12, textAlign: 'center' },
   sectionTitle: { fontWeight: '700', fontSize: 16, color: colors.primaryDark, marginBottom: 10 },
+});
+
+/** Style lặp lại giữa màn ao, lịch sử và lịch cho ăn. */
+export const shared = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  panel: { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.lg, marginTop: 16 },
+  panelTitle: { fontWeight: '700', fontSize: 16, color: colors.primaryDark, marginBottom: 10 },
+  muted: { color: colors.muted, textAlign: 'center' },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
+  chipTextActive: { color: colors.white },
+  errorText: { color: colors.error, marginBottom: 8, textAlign: 'center' },
 });

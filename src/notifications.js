@@ -21,7 +21,6 @@ Notifications.setNotificationHandler({
  */
 export async function registerForPushNotificationsAsync() {
   if (!Device.isDevice) {
-    console.log('[push] Chỉ thiết bị thật mới nhận remote push');
     return null;
   }
 
@@ -42,7 +41,6 @@ export async function registerForPushNotificationsAsync() {
     finalStatus = status;
   }
   if (finalStatus !== 'granted') {
-    console.log('[push] Người dùng từ chối quyền thông báo');
     return null;
   }
 
@@ -58,10 +56,8 @@ export async function registerForPushNotificationsAsync() {
       : await Notifications.getExpoPushTokenAsync();
     const token = tokenData?.data;
     if (!token || !token.includes('PushToken[')) {
-      console.log('[push] Token không hợp lệ:', token);
       return null;
     }
-    console.log('[push] Expo token:', token);
     return token;
   } catch (e) {
     console.warn('[push] Lỗi lấy token:', e.message);
@@ -77,7 +73,6 @@ export async function savePushTokenToServer(token) {
       method: 'PUT',
       body: { token },
     });
-    console.log('[push] Đã lưu token lên server');
   } catch (e) {
     console.warn('[push] Lưu token thất bại:', e.message);
   }
