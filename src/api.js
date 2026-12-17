@@ -24,7 +24,10 @@ const isNetworkError = (error) =>
   /network request failed|fetch failed|không kết nối được api|api phản hồi quá lâu/i
     .test(error?.message || '');
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(
+  path,
+  { method = 'GET', body, isFormData = false } = {}
+) {
   const user = auth.currentUser;
   if (!user) throw new Error('Bạn chưa đăng nhập');
 
@@ -42,9 +45,15 @@ export async function api(path, { method = 'GET', body } = {}) {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...(body && !isFormData
+            ? { 'Content-Type': 'application/json' }
+            : {}),
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: body
+          ? isFormData
+            ? body
+            : JSON.stringify(body)
+          : undefined,
         signal: controller.signal,
       });
 

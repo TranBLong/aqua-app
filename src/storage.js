@@ -1,16 +1,27 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { app, auth } from './firebase';
-
-const storage = getStorage(app);
+import { api } from './api';
 
 export async function uploadPondPhoto(uri, pondId) {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Bạn chưa đăng nhập');
+  if (!uri) {
+    throw new Error('Bạn chưa chọn ảnh');
+  }
 
-  const response = await fetch(uri);
-  const blob = await response.blob();
-  const imageRef = ref(storage, `ponds/${user.uid}/${pondId}.jpg`);
+  const formData = new FormData();
 
-  await uploadBytes(imageRef, blob, { contentType: 'image/jpeg' });
-  return getDownloadURL(imageRef);
+  formData.append('photo', {
+    uri,
+    name: `pond-${pondId}.jpg`,
+    type: 'image/jpeg',
+  });
+
+  const result = await api(`/upload/ponds/${pondId}/photo`, {
+    method: 'POST',
+    body: formData,
+    isFormData: true,
+  });
+
+  if (!result?.photoUrl) {
+    throw new Error('Upload ảnh thất bại: không nhận được URL ảnh');
+  }
+
+  return result.photoUrl;
 }
