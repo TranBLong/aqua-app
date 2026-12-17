@@ -63,6 +63,29 @@ export default function PondDetail() {
       </View>
 
       <ErrorBanner message={pond.historyError} />
+
+      {/* Hiển thị thời gian nhận dữ liệu cảm biến gần nhất */}
+      <View style={styles.lastUpdateContainer}>
+        <Text
+          style={[
+            styles.lastUpdateText,
+            {
+              color:
+                pond.lastUpdateAt &&
+                pond.now - pond.lastUpdateAt > 30000
+                  ? colors.error
+                  : '#0b6e99',
+            },
+          ]}
+        >
+          {pond.lastUpdateAt
+            ? `Cập nhật lần cuối: ${Math.floor(
+                (pond.now - pond.lastUpdateAt) / 1000
+              )} giây trước`
+            : 'Đang chờ dữ liệu cảm biến...'}
+        </Text>
+      </View>
+
       <View style={styles.grid}>
         {METRICS.map((item) => (
           <MetricTile
@@ -96,8 +119,13 @@ export default function PondDetail() {
         <DeviceSwitch
           label="🤖 Chế độ tự động"
           value={pond.isAuto}
+          loading={!!pond.pendingCommands.mode}
           disabled={!pond.online || pond.busyKey === 'mode'}
-          onValueChange={(value) => pond.sendCommand('mode', { mode: value ? 'auto' : 'manual' })}
+          onValueChange={(value) =>
+            pond.sendCommand('mode', {
+              mode: value ? 'auto' : 'manual',
+            })
+          }
         />
         <Text style={styles.hint}>
           Tự động: bật sục khí khi oxy thấp, bật bơm khi nước đục. Bật/tắt tay bên dưới sẽ chuyển sang chế độ thủ công.
@@ -107,8 +135,14 @@ export default function PondDetail() {
             key={device.key}
             label={`${device.icon} ${device.label}`}
             value={!!pond.displayLatest?.[device.key]}
+            loading={!!pond.pendingCommands[device.key]}
             disabled={!pond.online || pond.busyKey === device.key}
-            onValueChange={(value) => pond.sendCommand(device.key, { device: device.key, state: value })}
+            onValueChange={(value) =>
+              pond.sendCommand(device.key, {
+                device: device.key,
+                state: value,
+              })
+            }
           />
         ))}
         <FeedButton
@@ -140,4 +174,12 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginTop: 16 },
   panelTitle: { fontWeight: '700', fontSize: 16, color: '#0b3d5c', marginBottom: 10 },
   hint: { color: '#889', fontSize: 12, marginBottom: 6 },
+  lastUpdateContainer: {
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  lastUpdateText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
 });
