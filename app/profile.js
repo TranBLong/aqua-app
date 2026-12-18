@@ -3,6 +3,7 @@ import {
   ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { updateProfile } from 'firebase/auth';
 import { api, subscribeNetworkRecovery } from '../src/api';
@@ -14,7 +15,7 @@ import { useAppStyles, useAppTheme } from '../src/theme';
 /** Màn hồ sơ, đổi mật khẩu và đăng xuất. */
 export default function ProfileScreen() {
   const styles = useAppStyles(createStyles);
-  const { colors: palette } = useAppTheme();
+  const { colors: palette, iconSize } = useAppTheme();
   const { user, logout, changePassword } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
@@ -27,6 +28,9 @@ export default function ProfileScreen() {
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [pwError, setPwError] = useState('');
   const [pwOk, setPwOk] = useState('');
@@ -150,13 +154,43 @@ export default function ProfileScreen() {
         <SectionTitle>Đổi mật khẩu</SectionTitle>
 
         <Text style={[styles.label, { color: palette.text }]}>Mật khẩu hiện tại</Text>
-        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={currentPw} onChangeText={setCurrentPw} secureTextEntry placeholder="••••••" placeholderTextColor={palette.muted} accessibilityLabel="Mật khẩu hiện tại" />
+        <PasswordInput
+          value={currentPw}
+          onChangeText={setCurrentPw}
+          visible={showCurrentPw}
+          onToggle={() => setShowCurrentPw((previous) => !previous)}
+          placeholder="••••••"
+          accessibilityLabel="Mật khẩu hiện tại"
+          styles={styles}
+          palette={palette}
+          iconSize={iconSize.lg}
+        />
 
         <Text style={[styles.label, { color: palette.text }]}>Mật khẩu mới</Text>
-        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={newPw} onChangeText={setNewPw} secureTextEntry placeholder="Tối thiểu 6 ký tự" placeholderTextColor={palette.muted} accessibilityLabel="Mật khẩu mới" />
+        <PasswordInput
+          value={newPw}
+          onChangeText={setNewPw}
+          visible={showNewPw}
+          onToggle={() => setShowNewPw((previous) => !previous)}
+          placeholder="Tối thiểu 6 ký tự"
+          accessibilityLabel="Mật khẩu mới"
+          styles={styles}
+          palette={palette}
+          iconSize={iconSize.lg}
+        />
 
         <Text style={[styles.label, { color: palette.text }]}>Nhập lại mật khẩu mới</Text>
-        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={confirmPw} onChangeText={setConfirmPw} secureTextEntry placeholder="••••••" placeholderTextColor={palette.muted} accessibilityLabel="Nhập lại mật khẩu mới" />
+        <PasswordInput
+          value={confirmPw}
+          onChangeText={setConfirmPw}
+          visible={showConfirmPw}
+          onToggle={() => setShowConfirmPw((previous) => !previous)}
+          placeholder="••••••"
+          accessibilityLabel="Nhập lại mật khẩu mới"
+          styles={styles}
+          palette={palette}
+          iconSize={iconSize.lg}
+        />
 
         <ErrorBanner message={pwError} />
         {!!pwOk && <Text style={styles.ok}>{pwOk}</Text>}
@@ -169,12 +203,66 @@ export default function ProfileScreen() {
   );
 }
 
+function PasswordInput({
+  value,
+  onChangeText,
+  visible,
+  onToggle,
+  placeholder,
+  accessibilityLabel,
+  styles,
+  palette,
+  iconSize,
+}) {
+  return (
+    <View style={styles.passwordContainer}>
+      <TextInput
+        style={[
+          styles.input,
+          styles.passwordInput,
+          { backgroundColor: palette.surface, color: palette.text },
+        ]}
+        value={value}
+        onChangeText={onChangeText}
+        secureTextEntry={!visible}
+        placeholder={placeholder}
+        placeholderTextColor={palette.muted}
+        accessibilityLabel={accessibilityLabel}
+      />
+      <TouchableOpacity
+        style={styles.passwordToggle}
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        accessibilityHint={`Chạm để ${visible ? 'ẩn' : 'hiện'} ${accessibilityLabel.toLowerCase()}`}
+      >
+        <Ionicons
+          name={visible ? 'eye-off-outline' : 'eye-outline'}
+          size={iconSize}
+          color={palette.muted}
+        />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
   label: { fontWeight: '600', marginBottom: spacing.xs, marginTop: spacing.xs },
   input: {
     minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, borderWidth: layout.borderWidth,
     borderColor: colors.border, fontSize: typography.body, marginBottom: spacing.sm,
+  },
+  passwordContainer: { position: 'relative', justifyContent: 'center' },
+  passwordInput: { paddingRight: layout.touchTarget + spacing.xs },
+  passwordToggle: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: spacing.sm,
+    width: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   readonly: {},
   ok: { marginVertical: spacing.sm, fontWeight: '600' },

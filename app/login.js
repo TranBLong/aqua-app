@@ -18,6 +18,7 @@ export default function LoginScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -102,16 +103,35 @@ export default function LoginScreen() {
             {!!validateForm().email && (
               <Text style={styles.fieldError}>{validateForm().email}</Text>
             )}
-            <TextInput
-              style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]}
-              placeholder="Mật khẩu"
-              placeholderTextColor={palette.muted}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-              onSubmitEditing={submit}
-              accessibilityLabel="Mật khẩu"
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[
+                  styles.input,
+                  styles.passwordInput,
+                  { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text },
+                ]}
+                placeholder="Mật khẩu"
+                placeholderTextColor={palette.muted}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+                onSubmitEditing={submit}
+                accessibilityLabel="Mật khẩu"
+              />
+              <TouchableOpacity
+                style={styles.passwordToggle}
+                onPress={() => setShowPassword((previous) => !previous)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                accessibilityHint="Chạm để hiện hoặc ẩn mật khẩu"
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={iconSize.lg}
+                  color={palette.muted}
+                />
+              </TouchableOpacity>
+            </View>
             {!!validateForm().password && (
               <Text style={styles.fieldError}>{validateForm().password}</Text>
             )}
@@ -159,6 +179,17 @@ const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleS
   input: {
     minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md,
     borderWidth: layout.borderWidth, borderColor: colors.border, fontSize: typography.body,
+  },
+  passwordContainer: { position: 'relative', justifyContent: 'center' },
+  passwordInput: { paddingRight: layout.touchTarget + spacing.xs },
+  passwordToggle: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: spacing.md,
+    width: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fieldError: {
     color: colors.danger,
