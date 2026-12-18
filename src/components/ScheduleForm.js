@@ -1,5 +1,8 @@
 import React from 'react';
-import { Modal, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  KeyboardAvoidingView, Modal, Platform, ScrollView,
+  StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { useAppStyles, useAppTheme } from '../theme';
 import { TIME_REGEX, DAY_LABELS } from '../constants';
 import { formatTimeInput } from '../utils';
@@ -25,85 +28,93 @@ export function ScheduleForm({
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.modalOverlay}>
-        <View style={styles.modalBox}>
-          <Text style={styles.modalTitle}>{editing ? 'Sửa lịch' : 'Thêm lịch cho ăn'}</Text>
-          <Text style={styles.fieldLabel}>Giờ (HH:mm)</Text>
-          <TextInput
-            style={styles.input}
-            value={formTime}
-            onChangeText={(text) => setFormTime(formatTimeInput(text))}
-            placeholder="08:30"
-            placeholderTextColor={palette.muted}
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-          {!!timeError && <Text style={styles.error}>{timeError}</Text>}
-          <Text style={styles.fieldLabel}>Ngày trong tuần</Text>
-          <View style={styles.daysRow}>
-            {DAY_LABELS.map((label, day) => {
-              const active = formDays.includes(day);
-              return (
-                <TouchableOpacity
-                  key={day}
-                  style={[styles.dayChip, active && styles.dayChipOn]}
-                  onPress={() => toggleDay(day)}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text style={[styles.dayChipText, active && styles.dayChipTextOn]}>{label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          {!!daysError && <Text style={styles.error}>{daysError}</Text>}
-          <Text style={styles.fieldLabel}>Nhãn (tùy chọn)</Text>
-          <TextInput
-            style={styles.input}
-            value={formLabel}
-            onChangeText={setFormLabel}
-            placeholder="VD: Cho ăn sáng"
-            placeholderTextColor={palette.muted}
-            maxLength={60}
-          />
-          <View style={styles.switchRow}>
-            <Text style={styles.fieldLabel}>Bật lịch</Text>
-            <Switch
-              value={formEnabled}
-              onValueChange={setFormEnabled}
-              trackColor={{ false: palette.border, true: palette.success }}
-              thumbColor={palette.surface}
-              accessibilityLabel="Bật lịch"
-              accessibilityRole="switch"
+        <KeyboardAvoidingView
+          style={styles.keyboardAvoiding}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalBox}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.modalTitle}>{editing ? 'Sửa lịch' : 'Thêm lịch cho ăn'}</Text>
+            <Text style={styles.fieldLabel}>Giờ (HH:mm)</Text>
+            <TextInput
+              style={styles.input}
+              value={formTime}
+              onChangeText={(text) => setFormTime(formatTimeInput(text))}
+              placeholder="08:30"
+              placeholderTextColor={palette.muted}
+              keyboardType="number-pad"
+              maxLength={5}
             />
-          </View>
-          {!!formError && <Text style={styles.error}>{formError}</Text>}
-          <View style={styles.modalActions}>
-            <TouchableOpacity
-              style={styles.cancelBtn}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Hủy"
-            >
-              <Text style={styles.cancelText}>Hủy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.saveBtn,
-                (saving || !!timeError || !!daysError) && { opacity: 0.6 },
-              ]}
-              onPress={onSave}
-              disabled={saving || !!timeError || !!daysError}
-              accessibilityRole="button"
-              accessibilityLabel={saving ? 'Đang lưu lịch' : 'Lưu lịch'}
-              accessibilityState={{ disabled: saving || !!timeError || !!daysError, busy: !!saving }}
-            >
-              <Text style={styles.saveText}>
-                {saving ? 'Đang lưu...' : 'Lưu'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+            {!!timeError && <Text style={styles.error}>{timeError}</Text>}
+            <Text style={styles.fieldLabel}>Ngày trong tuần</Text>
+            <View style={styles.daysRow}>
+              {DAY_LABELS.map((label, day) => {
+                const active = formDays.includes(day);
+                return (
+                  <TouchableOpacity
+                    key={day}
+                    style={[styles.dayChip, active && styles.dayChipOn]}
+                    onPress={() => toggleDay(day)}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.dayChipText, active && styles.dayChipTextOn]}>{label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {!!daysError && <Text style={styles.error}>{daysError}</Text>}
+            <Text style={styles.fieldLabel}>Nhãn (tùy chọn)</Text>
+            <TextInput
+              style={styles.input}
+              value={formLabel}
+              onChangeText={setFormLabel}
+              placeholder="VD: Cho ăn sáng"
+              placeholderTextColor={palette.muted}
+              maxLength={60}
+            />
+            <View style={styles.switchRow}>
+              <Text style={styles.fieldLabel}>Bật lịch</Text>
+              <Switch
+                value={formEnabled}
+                onValueChange={setFormEnabled}
+                trackColor={{ false: palette.border, true: palette.success }}
+                thumbColor={palette.surface}
+                accessibilityLabel="Bật lịch"
+                accessibilityRole="switch"
+              />
+            </View>
+            {!!formError && <Text style={styles.error}>{formError}</Text>}
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Hủy"
+              >
+                <Text style={styles.cancelText}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.saveBtn,
+                  (saving || !!timeError || !!daysError) && { opacity: 0.6 },
+                ]}
+                onPress={onSave}
+                disabled={saving || !!timeError || !!daysError}
+                accessibilityRole="button"
+                accessibilityLabel={saving ? 'Đang lưu lịch' : 'Lưu lịch'}
+                accessibilityState={{ disabled: saving || !!timeError || !!daysError, busy: !!saving }}
+              >
+                <Text style={styles.saveText}>
+                  {saving ? 'Đang lưu...' : 'Lưu'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -117,6 +128,7 @@ const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleS
   dayChipTextOn: { color: colors.onPrimary },
   error: { color: colors.danger, marginBottom: spacing.sm, textAlign: 'center' },
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  keyboardAvoiding: { maxHeight: '90%', justifyContent: 'flex-end' },
   modalBox: {
     backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
     padding: spacing.lg, paddingBottom: spacing.xl,

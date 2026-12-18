@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
+import { KeyboardAwareScrollView } from '../src/components/KeyboardAwareScrollView';
 import { useAppStyles, useAppTheme } from '../src/theme';
 import { Card, PrimaryButton, ErrorBanner } from '../src/ui';
 
@@ -80,8 +81,10 @@ export default function LoginScreen() {
 
   return (
     <LinearGradient colors={[palette.primary, palette.primaryDark]} style={styles.gradient}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
           <Ionicons name="fish-outline" size={iconSize.brand} color={palette.onPrimary} style={styles.logo} />
           <Text style={[styles.title, { color: palette.onPrimary }]}>AquaFarm</Text>
           <Text style={[styles.sub, { color: palette.onPrimary }]}>{isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập để tiếp tục'}</Text>
@@ -163,8 +166,7 @@ export default function LoginScreen() {
               </Text>
             </TouchableOpacity>
           </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </LinearGradient>
   );
 }

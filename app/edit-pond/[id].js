@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, ScrollView, StyleSheet, Text, TextInput,
+  Alert, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { api, subscribeNetworkRecovery } from '../../src/api';
 import { uploadPondPhoto } from '../../src/storage';
 import { DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
+import { KeyboardAwareScrollView } from '../../src/components/KeyboardAwareScrollView';
 import { PondImage } from '../../src/components/PondImage';
 import { useAppStyles, useAppTheme } from '../../src/theme';
 
@@ -134,7 +135,11 @@ export default function EditPondScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: palette.background }} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView
+      style={{ backgroundColor: palette.background }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <ErrorBanner message={error} />
       {!!error && <RetryButton onPress={load} busy={loading} />}
 
@@ -172,7 +177,7 @@ export default function EditPondScreen() {
 
       <PrimaryButton title="Lưu thay đổi" busy={busy} onPress={submit} />
       <DangerButton title="Xóa ao" busy={busy} onPress={confirmDelete} style={{ marginTop: spacing.md }} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

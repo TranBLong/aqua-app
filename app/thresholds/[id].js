@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, ScrollView, StyleSheet,
+  ActivityIndicator, StyleSheet,
   Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { api, subscribeNetworkRecovery } from '../../src/api';
 import { Card, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner } from '../../src/ui';
+import { KeyboardAwareScrollView } from '../../src/components/KeyboardAwareScrollView';
 import { Toast } from '../../src/components/Toast';
 import { useAppStyles, useAppTheme } from '../../src/theme';
 
@@ -131,7 +132,10 @@ export default function ThresholdsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={{ padding: spacing.lg }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Stack.Screen options={{ title: name ? `Ngưỡng · ${name}` : 'Ngưỡng cảnh báo' }} />
 
         {form === null ? (
@@ -180,7 +184,7 @@ export default function ThresholdsScreen() {
             </Text>
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </View>
   );

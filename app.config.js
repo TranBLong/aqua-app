@@ -21,6 +21,7 @@ export default {
     android: {
       package: "com.dong.aquaandroid",
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
+      softwareKeyboardLayoutMode: "resize",
       adaptiveIcon: {
         backgroundColor: "#0b6e99"
       }

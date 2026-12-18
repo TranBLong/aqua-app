@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, Alert, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { updateProfile } from 'firebase/auth';
 import { api, subscribeNetworkRecovery } from '../src/api';
+import { KeyboardAwareScrollView } from '../src/components/KeyboardAwareScrollView';
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { auth } from '../src/firebase';
 import { Card, DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner, SectionTitle } from '../src/ui';
@@ -113,7 +114,10 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <Card>
         <SectionTitle>Hồ sơ</SectionTitle>
 
@@ -199,7 +203,7 @@ export default function ProfileScreen() {
       </Card>
 
       <DangerButton title="Đăng xuất" onPress={confirmLogout} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

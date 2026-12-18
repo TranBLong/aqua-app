@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { api } from '../src/api';
 import { uploadPondPhoto } from '../src/storage';
 import { PrimaryButton, ErrorBanner } from '../src/ui';
+import { KeyboardAwareScrollView } from '../src/components/KeyboardAwareScrollView';
 import { PondImage } from '../src/components/PondImage';
 import { useAppStyles, useAppTheme } from '../src/theme';
 
@@ -96,7 +97,10 @@ export default function AddPondScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={[styles.label, { color: palette.text }]}>Tên ao *</Text>
       <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={name} onChangeText={setName} placeholder="Ao số 1" accessibilityLabel="Tên ao" />
       {!!validateForm().name && (
@@ -148,7 +152,7 @@ export default function AddPondScreen() {
         disabled={Object.keys(validateForm()).length > 0}
         onPress={submit}
       />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
