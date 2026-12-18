@@ -9,8 +9,12 @@ import { api, subscribeNetworkRecovery } from '../src/api';
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { auth } from '../src/firebase';
 import { Card, DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner, SectionTitle } from '../src/ui';
+import { useAppStyles, useAppTheme } from '../src/theme';
 
+/** Màn hồ sơ, đổi mật khẩu và đăng xuất. */
 export default function ProfileScreen() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   const { user, logout, changePassword } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
@@ -109,31 +113,35 @@ export default function ProfileScreen() {
       <Card>
         <SectionTitle>Hồ sơ</SectionTitle>
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput style={[styles.input, styles.readonly]} value={user?.email || ''} editable={false} />
+        <Text style={[styles.label, { color: palette.text }]}>Email</Text>
+        <TextInput style={[styles.input, styles.readonly, { backgroundColor: palette.surfaceAlt, color: palette.muted }]} value={user?.email || ''} editable={false} accessibilityLabel="Email" />
 
-        <Text style={styles.label}>Tên hiển thị</Text>
+        <Text style={[styles.label, { color: palette.text }]}>Tên hiển thị</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]}
           value={displayName}
           onChangeText={setDisplayName}
           placeholder="Tên của bạn"
+          placeholderTextColor={palette.muted}
           maxLength={60}
+          accessibilityLabel="Tên hiển thị"
         />
 
-        <Text style={styles.label}>Số điện thoại</Text>
+        <Text style={[styles.label, { color: palette.text }]}>Số điện thoại</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]}
           value={phone}
           onChangeText={setPhone}
           placeholder="090..."
+          placeholderTextColor={palette.muted}
           keyboardType="phone-pad"
           maxLength={20}
+          accessibilityLabel="Số điện thoại"
         />
 
         <ErrorBanner message={error} />
         {!!error && <RetryButton onPress={load} busy={loading} />}
-        {!!okMsg && <Text style={styles.ok}>{okMsg}</Text>}
+        {!!okMsg && <Text style={[styles.ok, { color: palette.success }]}>{okMsg}</Text>}
 
         <PrimaryButton title="Lưu hồ sơ" busy={saving} onPress={saveProfile} />
       </Card>
@@ -141,14 +149,14 @@ export default function ProfileScreen() {
       <Card>
         <SectionTitle>Đổi mật khẩu</SectionTitle>
 
-        <Text style={styles.label}>Mật khẩu hiện tại</Text>
-        <TextInput style={styles.input} value={currentPw} onChangeText={setCurrentPw} secureTextEntry placeholder="••••••" />
+        <Text style={[styles.label, { color: palette.text }]}>Mật khẩu hiện tại</Text>
+        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={currentPw} onChangeText={setCurrentPw} secureTextEntry placeholder="••••••" placeholderTextColor={palette.muted} accessibilityLabel="Mật khẩu hiện tại" />
 
-        <Text style={styles.label}>Mật khẩu mới</Text>
-        <TextInput style={styles.input} value={newPw} onChangeText={setNewPw} secureTextEntry placeholder="Tối thiểu 6 ký tự" />
+        <Text style={[styles.label, { color: palette.text }]}>Mật khẩu mới</Text>
+        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={newPw} onChangeText={setNewPw} secureTextEntry placeholder="Tối thiểu 6 ký tự" placeholderTextColor={palette.muted} accessibilityLabel="Mật khẩu mới" />
 
-        <Text style={styles.label}>Nhập lại mật khẩu mới</Text>
-        <TextInput style={styles.input} value={confirmPw} onChangeText={setConfirmPw} secureTextEntry placeholder="••••••" />
+        <Text style={[styles.label, { color: palette.text }]}>Nhập lại mật khẩu mới</Text>
+        <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={confirmPw} onChangeText={setConfirmPw} secureTextEntry placeholder="••••••" placeholderTextColor={palette.muted} accessibilityLabel="Nhập lại mật khẩu mới" />
 
         <ErrorBanner message={pwError} />
         {!!pwOk && <Text style={styles.ok}>{pwOk}</Text>}
@@ -161,23 +169,13 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16, backgroundColor: '#f2f8fb', flexGrow: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f2f8fb' },
-  card: {
-    backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 16,
-    shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 8, elevation: 2,
-  },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: '#0b3d5c', marginBottom: 12 },
-  label: { fontWeight: '600', color: '#334', marginBottom: 6, marginTop: 6 },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
+  label: { fontWeight: '600', marginBottom: spacing.xs, marginTop: spacing.xs },
   input: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 12, borderWidth: 1,
-    borderColor: '#d5e3ea', fontSize: 16, marginBottom: 8,
+    minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, borderWidth: layout.borderWidth,
+    borderColor: colors.border, fontSize: typography.body, marginBottom: spacing.sm,
   },
-  readonly: { backgroundColor: '#eef3f6', color: '#556' },
-  error: { color: '#c0392b', marginVertical: 8 },
-  ok: { color: '#1b7f45', marginVertical: 8, fontWeight: '600' },
-  btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 8 },
-  btnDanger: { backgroundColor: '#c0392b', borderRadius: 10, padding: 15, alignItems: 'center', marginBottom: 24 },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  readonly: {},
+  ok: { marginVertical: spacing.sm, fontWeight: '600' },
 });

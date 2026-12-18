@@ -1,5 +1,27 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAppStyles, useAppTheme } from '../theme';
+
+function ErrorFallback({ onRetry }) {
+  const styles = useAppStyles(createStyles);
+  const { colors } = useAppTheme();
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.danger }]}>Đã xảy ra lỗi</Text>
+      <Text style={[styles.message, { color: colors.text }]}>
+        App gặp sự cố khi hiển thị. Hãy thử tải lại.
+      </Text>
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: colors.primary }]}
+        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Thử tải lại màn hình"
+      >
+        <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Thử lại</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -11,19 +33,7 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <View style={styles.container}>
-          <Text style={styles.title}>Đã xảy ra lỗi</Text>
-          <Text style={styles.message}>
-            App gặp sự cố khi hiển thị. Hãy thử tải lại.
-          </Text>
-
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => this.setState({ hasError: false })}
-          >
-            <Text style={styles.buttonText}>Thử lại</Text>
-          </TouchableOpacity>
-        </View>
+        <ErrorFallback onRetry={() => this.setState({ hasError: false })} />
       );
     }
 
@@ -31,31 +41,29 @@ export default class ErrorBoundary extends React.Component {
   }
 }
 
-const styles = StyleSheet.create({
+const createStyles = ({ spacing, radius, typography, layout }) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
-    backgroundColor: '#f2f8fb',
+    padding: spacing.xl,
   },
   title: {
-    fontSize: 20,
+    fontSize: typography.subtitle,
     fontWeight: '700',
-    color: '#c0392b',
   },
   message: {
     textAlign: 'center',
-    marginVertical: 12,
-    color: '#555',
+    marginVertical: spacing.md,
   },
   button: {
-    backgroundColor: '#0b6e99',
-    padding: 12,
-    borderRadius: 10,
+    minHeight: layout.touchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    justifyContent: 'center',
   },
   buttonText: {
-    color: '#fff',
     fontWeight: '700',
   },
 });

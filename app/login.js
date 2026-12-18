@@ -3,12 +3,16 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '../src/theme';
+import { useAppStyles, useAppTheme } from '../src/theme';
 import { Card, PrimaryButton, ErrorBanner } from '../src/ui';
 
+/** Màn đăng nhập/đăng ký và khôi phục mật khẩu. */
 export default function LoginScreen() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, iconSize } = useAppTheme();
   const { login, register, resetPassword } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
@@ -74,48 +78,52 @@ export default function LoginScreen() {
   };
 
   return (
-    <LinearGradient colors={[colors.primary, '#064a6b']} style={{ flex: 1 }}>
+    <LinearGradient colors={[palette.primary, palette.primaryDark]} style={styles.gradient}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={styles.logo}>🐟</Text>
-          <Text style={styles.title}>AquaFarm</Text>
-          <Text style={styles.sub}>{isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập để tiếp tục'}</Text>
+          <Ionicons name="fish-outline" size={iconSize.brand} color={palette.onPrimary} style={styles.logo} />
+          <Text style={[styles.title, { color: palette.onPrimary }]}>AquaFarm</Text>
+          <Text style={[styles.sub, { color: palette.onPrimary }]}>{isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập để tiếp tục'}</Text>
 
           <Card style={styles.formCard}>
             {isRegister && (
-              <TextInput style={styles.input} placeholder="Tên hiển thị" value={name} onChangeText={setName} />
+              <TextInput style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} placeholder="Tên hiển thị" placeholderTextColor={palette.muted} value={name} onChangeText={setName} accessibilityLabel="Tên hiển thị" />
             )}
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]}
               placeholder="Email"
+              placeholderTextColor={palette.muted}
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
               onChangeText={setEmail}
+              accessibilityLabel="Email"
             />
             {!!validateForm().email && (
               <Text style={styles.fieldError}>{validateForm().email}</Text>
             )}
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]}
               placeholder="Mật khẩu"
+              placeholderTextColor={palette.muted}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
               onSubmitEditing={submit}
+              accessibilityLabel="Mật khẩu"
             />
             {!!validateForm().password && (
               <Text style={styles.fieldError}>{validateForm().password}</Text>
             )}
 
             {!isRegister && (
-              <TouchableOpacity onPress={forgot} disabled={busy}>
-                <Text style={styles.forgot}>Quên mật khẩu?</Text>
+              <TouchableOpacity onPress={forgot} disabled={busy} style={styles.linkTouch} accessibilityRole="button" accessibilityLabel="Quên mật khẩu">
+                <Text style={[styles.forgot, { color: palette.primary } ]}>Quên mật khẩu?</Text>
               </TouchableOpacity>
             )}
 
             <ErrorBanner message={error} />
-            {!!info && <Text style={styles.info}>{info}</Text>}
+            {!!info && <Text style={[styles.info, { color: palette.success }]}>{info}</Text>}
 
             <PrimaryButton
               title={isRegister ? 'Đăng ký' : 'Đăng nhập'}
@@ -124,8 +132,13 @@ export default function LoginScreen() {
               onPress={submit}
             />
 
-            <TouchableOpacity onPress={() => { setIsRegister(!isRegister); setError(''); setInfo(''); }}>
-              <Text style={styles.link}>
+            <TouchableOpacity
+              onPress={() => { setIsRegister(!isRegister); setError(''); setInfo(''); }}
+              style={styles.linkTouch}
+              accessibilityRole="button"
+              accessibilityLabel={isRegister ? 'Chuyển sang đăng nhập' : 'Chuyển sang đăng ký'}
+            >
+              <Text style={[styles.link, { color: palette.primary }]}>
                 {isRegister ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}
               </Text>
             </TouchableOpacity>
@@ -136,26 +149,25 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  logo: { fontSize: 56, textAlign: 'center' },
-  title: { fontSize: 32, fontWeight: '800', textAlign: 'center', color: '#fff' },
-  sub: { textAlign: 'center', color: '#dcecf4', marginBottom: 24, marginTop: 4 },
-  formCard: { marginTop: 8 },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  gradient: { flex: 1 },
+  container: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
+  logo: { alignSelf: 'center', marginBottom: spacing.sm },
+  title: { fontSize: typography.display, fontWeight: '800', textAlign: 'center' },
+  sub: { textAlign: 'center', marginBottom: spacing.xl, marginTop: spacing.xs },
+  formCard: { marginTop: spacing.sm },
   input: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 14, marginBottom: 12,
-    borderWidth: 1, borderColor: '#d5e3ea', fontSize: 16,
+    minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md,
+    borderWidth: layout.borderWidth, borderColor: colors.border, fontSize: typography.body,
   },
-  error: { color: '#c0392b', marginBottom: 12, textAlign: 'center' },
   fieldError: {
-    color: '#ffcccc',
-    fontSize: 12,
-    marginBottom: 10,
-    marginTop: -6,
+    color: colors.danger,
+    fontSize: typography.caption,
+    marginBottom: spacing.sm,
+    marginTop: -spacing.xs,
   },
-  btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center' },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  link: { color: '#0b6e99', textAlign: 'center', marginTop: 18 },
-  forgot: { color: '#0b6e99', textAlign: 'right', marginBottom: 8, fontWeight: '600' },
-  info: { color: '#1e7a46', marginBottom: 12, textAlign: 'center' },
+  linkTouch: { minHeight: layout.touchTarget, justifyContent: 'center' },
+  link: { textAlign: 'center', marginTop: spacing.sm },
+  forgot: { textAlign: 'right', marginBottom: spacing.sm, fontWeight: '600' },
+  info: { marginBottom: spacing.md, textAlign: 'center' },
 });

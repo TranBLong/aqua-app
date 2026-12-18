@@ -1,15 +1,15 @@
 /** Chỉ số cảm biến hiển thị trên ao và lịch sử. */
 export const METRICS = [
-  { key: 'temp', label: 'Nhiệt độ', unit: '°C', color: '#e67e22' },
-  { key: 'ph', label: 'pH', unit: '', color: '#8e44ad' },
-  { key: 'do', label: 'Oxy', unit: 'mg/L', color: '#0b6e99' },
-  { key: 'turbidity', label: 'Độ đục', unit: '%', color: '#7f8c8d' },
+  { key: 'temp', label: 'Nhiệt độ', unit: '°C', colorKey: 'temperature', iconName: 'thermometer-outline' },
+  { key: 'ph', label: 'pH', unit: '', colorKey: 'ph', iconName: 'flask-outline' },
+  { key: 'do', label: 'Oxy', unit: 'mg/L', colorKey: 'oxygen', iconName: 'water-outline' },
+  { key: 'turbidity', label: 'Độ đục', unit: '%', colorKey: 'turbidity', iconName: 'cloudy-outline' },
 ];
 
 /** Thiết bị bật/tắt bằng công tắc trên màn chi tiết ao. */
 export const DEVICES = [
-  { key: 'pump', label: 'Máy bơm', icon: '💧' },
-  { key: 'aerator', label: 'Sục khí', icon: '🫧' },
+  { key: 'pump', label: 'Máy bơm', iconName: 'water-outline' },
+  { key: 'aerator', label: 'Sục khí', iconName: 'leaf-outline' },
 ];
 
 export const HISTORY_PRESETS = [
@@ -29,12 +29,3 @@ export const MAX_SCHEDULES = 20;
 export const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const ALL_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
-/** Màu chữ theo trạng thái kết nối / ngưỡng. */
-export const statusColors = {
-  online: '#1b7f45',
-  offline: '#777',
-  reconnecting: '#d68910',
-  disconnected: '#c0392b',
-  normal: '#1b7f45',
-  warn: '#c0392b',
-};

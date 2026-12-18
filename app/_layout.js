@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,21 +8,26 @@ import * as Notifications from 'expo-notifications';
 import NetInfo from '@react-native-community/netinfo';
 import { AuthProvider, useAuth } from '../src/AuthContext';
 import ErrorBoundary from '../src/components/ErrorBoundary';
-import { colors } from '../src/theme';
+import { useAppStyles, useAppTheme } from '../src/theme';
 
+/** Màn hình chờ thương hiệu khi Firebase khôi phục phiên đăng nhập. */
 function Splash() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, spacing, iconSize } = useAppTheme();
   return (
-    <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.splash}>
-      <Text style={styles.logo}>🐟</Text>
-      <Text style={styles.title}>AquaFarm</Text>
-      <Text style={styles.sub}>Trang trại thủy sản thông minh</Text>
-      <ActivityIndicator color="#fff" style={{ marginTop: 24 }} />
+    <LinearGradient colors={[palette.primary, palette.primaryDark]} style={styles.splash}>
+      <Ionicons name="fish-outline" size={iconSize.splash} color={palette.onPrimary} />
+      <Text style={[styles.title, { color: palette.onPrimary }]}>AquaFarm</Text>
+      <Text style={[styles.sub, { color: palette.onPrimary }]}>Trang trại thủy sản thông minh</Text>
+      <ActivityIndicator color={palette.onPrimary} style={{ marginTop: spacing.xl }} />
     </LinearGradient>
   );
 }
 
 // Chuyển hướng theo trạng thái đăng nhập: chưa đăng nhập -> /login, đã đăng nhập mà đang ở /login -> Home
+/** Điều hướng người dùng dựa trên phiên xác thực và route hiện tại. */
 function Gate() {
+  const { colors: palette } = useAppTheme();
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -60,8 +66,8 @@ function Gate() {
     <>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: '#fff',
+          headerStyle: { backgroundColor: palette.primary },
+          headerTintColor: palette.onPrimary,
           headerTitleStyle: { fontWeight: '700' },
         }}
       >
@@ -86,7 +92,10 @@ function Gate() {
   );
 }
 
+/** Bố cục gốc: theme, xác thực, thông báo mạng và điều hướng Expo Router. */
 export default function RootLayout() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, isDark, iconSize } = useAppTheme();
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -103,12 +112,13 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style={isDark ? 'dark' : 'light'} />
 
         {isOffline && (
-          <View style={styles.networkBanner}>
-            <Text style={styles.networkText}>
-              📡 Mất kết nối mạng
+          <View style={[styles.networkBanner, { backgroundColor: palette.warningSurface, borderBottomColor: palette.warning }]}>
+            <Ionicons name="cloud-offline-outline" size={iconSize.md} color={palette.warning} />
+            <Text style={[styles.networkText, { color: palette.warning }]}>
+              Mất kết nối mạng
             </Text>
           </View>
         )}
@@ -121,20 +131,19 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = ({ spacing, typography, layout }) => StyleSheet.create({
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  logo: { fontSize: 64 },
-  title: { color: '#fff', fontSize: 32, fontWeight: '800', marginTop: 8 },
-  sub: { color: colors.splashSub, marginTop: 4 },
   networkBanner: {
-    backgroundColor: '#fff3cd',
-    paddingVertical: 10,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: layout.touchTarget,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ffe08a',
+    borderBottomWidth: layout.borderWidth,
+    justifyContent: 'center',
   },
   networkText: {
-    color: '#856404',
     fontWeight: '700',
+    fontSize: typography.caption,
   },
 });

@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity,
+  ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../src/api';
 import { uploadPondPhoto } from '../src/storage';
 import { PrimaryButton, ErrorBanner } from '../src/ui';
+import { PondImage } from '../src/components/PondImage';
+import { useAppStyles, useAppTheme } from '../src/theme';
 
+/** Màn tạo ao, gồm thông tin cơ bản và ảnh đại diện tùy chọn. */
 export default function AddPondScreen() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, iconSize } = useAppTheme();
   const router = useRouter();
   const [name, setName] = useState('');
   const [pondId, setPondId] = useState('pond1');
@@ -20,12 +26,22 @@ export default function AddPondScreen() {
   const [photo, setPhoto] = useState(null);
 
   const pickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      quality: 0.8,
-    });
-    if (!result.canceled) setPhoto(result.assets[0].uri);
+    setError('');
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError('Cần cấp quyền truy cập thư viện ảnh để chọn ảnh ao.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) setPhoto(result.assets[0]);
+    } catch (e) {
+      setError(`Không chọn được ảnh: ${e.message}`);
+    }
   };
 
   const validateForm = () => {
@@ -81,39 +97,47 @@ export default function AddPondScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.label}>Tên ao *</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Ao số 1" />
+      <Text style={[styles.label, { color: palette.text }]}>Tên ao *</Text>
+      <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={name} onChangeText={setName} placeholder="Ao số 1" accessibilityLabel="Tên ao" />
       {!!validateForm().name && (
         <Text style={styles.fieldError}>{validateForm().name}</Text>
       )}
 
-      <Text style={styles.label}>pondId * (phải trùng POND_ID trong firmware)</Text>
+      <Text style={[styles.label, { color: palette.text }]}>pondId * (phải trùng POND_ID trong firmware)</Text>
       <TextInput
-        style={styles.input} value={pondId} onChangeText={(t) => setPondId(t.toLowerCase())}
+        style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={pondId} onChangeText={(t) => setPondId(t.toLowerCase())}
         autoCapitalize="none" placeholder="pond1"
+        accessibilityLabel="Mã ao"
       />
       {!!validateForm().pondId && (
         <Text style={styles.fieldError}>{validateForm().pondId}</Text>
       )}
 
-      <Text style={styles.label}>Vị trí</Text>
-      <TextInput style={styles.input} value={location} onChangeText={setLocation} placeholder="Đà Nẵng" />
+      <Text style={[styles.label, { color: palette.text }]}>Vị trí</Text>
+      <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={location} onChangeText={setLocation} placeholder="Đà Nẵng" accessibilityLabel="Vị trí ao" />
 
-      <Text style={styles.label}>Loài nuôi</Text>
-      <TextInput style={styles.input} value={species} onChangeText={setSpecies} placeholder="Tôm thẻ chân trắng" />
+      <Text style={[styles.label, { color: palette.text }]}>Loài nuôi</Text>
+      <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={species} onChangeText={setSpecies} placeholder="Tôm thẻ chân trắng" accessibilityLabel="Loài nuôi" />
 
-      <Text style={styles.label}>Diện tích (m²)</Text>
-      <TextInput style={styles.input} value={area} onChangeText={setArea} keyboardType="numeric" placeholder="500" />
+      <Text style={[styles.label, { color: palette.text }]}>Diện tích (m²)</Text>
+      <TextInput style={[styles.input, { backgroundColor: palette.surface, color: palette.text }]} value={area} onChangeText={setArea} keyboardType="numeric" placeholder="500" accessibilityLabel="Diện tích ao" />
       {!!validateForm().area && (
         <Text style={styles.fieldError}>{validateForm().area}</Text>
       )}
 
       <Text style={styles.label}>Ảnh đại diện ao</Text>
-      <TouchableOpacity style={styles.photoPicker} onPress={pickPhoto}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
-        ) : (
-          <Text style={styles.photoPlaceholder}>＋ Chọn ảnh ao</Text>
+      <TouchableOpacity
+        style={styles.photoPicker}
+        onPress={pickPhoto}
+        accessibilityRole="button"
+        accessibilityLabel="Chọn ảnh đại diện ao"
+      >
+        <PondImage uri={photo?.uri} style={styles.photo} />
+        {!photo && (
+          <View style={styles.photoOverlay}>
+            <Ionicons name="image-outline" size={iconSize.lg} color={palette.primary} />
+            <Text style={[styles.photoPlaceholder, { color: palette.primary }]}>Chọn ảnh ao</Text>
+          </View>
         )}
       </TouchableOpacity>
 
@@ -128,26 +152,24 @@ export default function AddPondScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: '#f2f8fb', flexGrow: 1 },
-  label: { fontWeight: '600', color: '#334', marginBottom: 6, marginTop: 6 },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
+  label: { fontWeight: '600', marginBottom: spacing.xs, marginTop: spacing.xs },
   input: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 12, borderWidth: 1,
-    borderColor: '#d5e3ea', fontSize: 16, marginBottom: 8,
+    minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, borderWidth: layout.borderWidth,
+    borderColor: colors.border, fontSize: typography.body, marginBottom: spacing.sm,
   },
-  error: { color: '#c0392b', marginVertical: 10 },
   fieldError: {
-    color: '#c0392b',
-    fontSize: 12,
-    marginBottom: 8,
-    marginTop: -4,
+    color: colors.danger,
+    fontSize: typography.caption,
+    marginBottom: spacing.sm,
+    marginTop: -spacing.xs,
   },
   photoPicker: {
-    height: 180, borderRadius: 12, overflow: 'hidden', backgroundColor: '#e8f1f6',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+    height: layout.pondPhotoHeight, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surfaceAlt,
+    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md,
   },
-  photo: { width: '100%', height: '100%' },
-  photoPlaceholder: { color: '#0b6e99', fontWeight: '700' },
-  btn: { backgroundColor: '#0b6e99', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  photo: { position: 'absolute', width: '100%', height: '100%' },
+  photoOverlay: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  photoPlaceholder: { fontWeight: '700' },
 });

@@ -2,172 +2,229 @@ import React from 'react';
 import {
   ActivityIndicator, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
-import { colors, radius, shadow, spacing } from './theme';
+import { useAppStyles, useAppTheme } from './theme';
+export { EmptyState } from './components/EmptyState';
 
+/** Khung nội dung chuẩn cho các màn hình. */
 export function Card({ children, style }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const styles = useAppStyles(createStyles);
+  const theme = useAppTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: theme.colors.surface }, style]}>
+      {children}
+    </View>
+  );
 }
 
-export function PrimaryButton({ title, onPress, busy, disabled, style }) {
+/** Nút chính có trạng thái tải và vùng chạm thân thiện với trợ năng. */
+export function PrimaryButton({ title, onPress, busy, disabled, style, accessibilityLabel }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   return (
     <TouchableOpacity
-      style={[styles.btnPrimary, (busy || disabled) && { opacity: 0.6 }, style]}
+      style={[styles.btnPrimary, { backgroundColor: palette.primary }, (busy || disabled) && styles.disabled, style]}
       onPress={onPress}
       disabled={busy || disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy }}
     >
-      {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.btnText}>{title}</Text>}
+      {busy
+        ? <ActivityIndicator color={palette.onPrimary} />
+        : <Text style={[styles.btnText, { color: palette.onPrimary }]}>{title}</Text>}
     </TouchableOpacity>
   );
 }
 
-export function DangerButton({ title, onPress, busy, disabled, style }) {
+/** Nút thao tác phá hủy có trạng thái tải. */
+export function DangerButton({ title, onPress, busy, disabled, style, accessibilityLabel }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   return (
     <TouchableOpacity
-      style={[styles.btnDanger, (busy || disabled) && { opacity: 0.6 }, style]}
+      style={[styles.btnPrimary, { backgroundColor: palette.danger }, (busy || disabled) && styles.disabled, style]}
       onPress={onPress}
       disabled={busy || disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy }}
     >
-      {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.btnText}>{title}</Text>}
+      {busy
+        ? <ActivityIndicator color={palette.onPrimary} />
+        : <Text style={[styles.btnText, { color: palette.onPrimary }]}>{title}</Text>}
     </TouchableOpacity>
   );
 }
 
-export function Badge({ label, tone = 'muted' }) {
+/** Huy hiệu trạng thái có màu nền/chữ theo ngữ nghĩa. */
+export function Badge({ label, tone = 'muted', iconName }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   const map = {
-    online: { bg: colors.onlineBg, color: colors.success },
-    offline: { bg: colors.offlineBg, color: colors.offline },
-    alert: { bg: colors.alertBg, color: colors.error },
-    muted: { bg: '#eef3f6', color: colors.muted },
+    online: { bg: palette.successSurface, color: palette.success },
+    offline: { bg: palette.surfaceAlt, color: palette.muted },
+    alert: { bg: palette.dangerSurface, color: palette.danger },
+    muted: { bg: palette.surfaceAlt, color: palette.text },
+    mqtt: { bg: palette.primary, color: palette.onPrimary },
   };
-  const t = map[tone] || map.muted;
+  const toneColors = map[tone] || map.muted;
   return (
-    <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Text style={{ color: t.color, fontWeight: '700', fontSize: 12 }}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: toneColors.bg }]}>
+      {iconName && <Ionicons name={iconName} size={14} color={toneColors.color} />}
+      <Text style={[styles.badgeText, { color: toneColors.color }]}>{label}</Text>
     </View>
   );
 }
 
-export function EmptyState({ title, hint }) {
-  return (
-    <View style={styles.emptyWrap}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {!!hint && <Text style={styles.emptyHint}>{hint}</Text>}
-    </View>
-  );
-}
-
+/** Banner lỗi/thông tin có icon và thông báo dễ đọc. */
 export function ErrorBanner({ message }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   if (!message) return null;
   const isNetwork = /mạng|kết nối|API|WiFi|timeout|AbortError|phản hồi quá lâu/i.test(message);
   return (
-    <View style={[styles.banner, isNetwork && styles.bannerNetwork]}>
-      <Text style={styles.bannerText}>{isNetwork ? '📡 Mất kết nối API — ' : ''}{message}</Text>
+    <View style={[styles.banner, {
+      backgroundColor: isNetwork ? palette.warningSurface : palette.dangerSurface,
+      borderColor: isNetwork ? palette.warning : palette.danger,
+    }]}>
+      <Ionicons
+        name={isNetwork ? 'cloud-offline-outline' : 'alert-circle-outline'}
+        size={18}
+        color={isNetwork ? palette.warning : palette.danger}
+      />
+      <Text style={[styles.bannerText, { color: isNetwork ? palette.warning : palette.danger }]}>
+        {message}
+      </Text>
     </View>
   );
 }
 
+/** Bộ tải nội dung chuẩn của ứng dụng. */
 export function ScreenLoading({ label }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   return (
     <View style={styles.loading}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      {!!label && <Text style={styles.loadingLabel}>{label}</Text>}
+      <ActivityIndicator size="large" color={palette.primary} />
+      {!!label && <Text style={[styles.loadingLabel, { color: palette.muted }]}>{label}</Text>}
     </View>
   );
 }
 
+/** Tiêu đề một nhóm nội dung. */
 export function SectionTitle({ children, style }) {
-  return <Text style={[styles.sectionTitle, style]}>{children}</Text>;
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
+  return <Text style={[styles.sectionTitle, { color: palette.primaryDark }, style]}>{children}</Text>;
 }
 
+/** Nút tải lại có trạng thái chờ. */
 export function RetryButton({ onPress, title = 'Thử lại', busy = false }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   return (
     <TouchableOpacity
-      style={[styles.retryButton, busy && { opacity: 0.6 }]}
+      style={[styles.retryButton, { backgroundColor: palette.primary }, busy && styles.disabled]}
       onPress={onPress}
       disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: busy, busy }}
     >
       {busy
-        ? <ActivityIndicator color="#fff" />
-        : <Text style={styles.retryText}>{title}</Text>}
+        ? <ActivityIndicator color={palette.onPrimary} />
+        : <Text style={[styles.retryText, { color: palette.onPrimary }]}>{title}</Text>}
     </TouchableOpacity>
   );
 }
 
-/** Chip lọc (lịch sử, preset). active: đang chọn. */
+/** Chip lọc có vùng chạm tối thiểu 44 dp. */
 export function FilterChip({ label, active, onPress, activeColor }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
+  const color = activeColor || palette.primary;
   return (
     <TouchableOpacity
       style={[
-        shared.chip,
-        active && !activeColor && shared.chipActive,
-        active && activeColor && { backgroundColor: activeColor, borderColor: activeColor },
+        styles.chip,
+        { backgroundColor: palette.surface, borderColor: palette.border },
+        active && { backgroundColor: color, borderColor: color },
       ]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!active }}
     >
-      <Text style={[shared.chipText, active && shared.chipTextActive]}>{label}</Text>
+      <Text style={[styles.chipText, { color: active ? palette.onPrimary : palette.primaryDark }]}>
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = ({ spacing: space, radius: corners, shadow: cardShadow, typography: type }) => StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    marginBottom: 14,
-    ...shadow,
+    borderRadius: corners.lg,
+    padding: space.lg,
+    marginBottom: space.md,
+    ...cardShadow,
   },
-  btnPrimary: { backgroundColor: colors.primary, borderRadius: radius.md, padding: 15, alignItems: 'center' },
-  btnDanger: { backgroundColor: colors.error, borderRadius: radius.md, padding: 15, alignItems: 'center' },
-  btnText: { color: colors.white, fontWeight: '700', fontSize: 16 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
-  emptyWrap: { alignItems: 'center', marginTop: 40, paddingHorizontal: 16 },
-  emptyTitle: { color: colors.muted, textAlign: 'center' },
-  emptyHint: { color: colors.muted, marginTop: 6, textAlign: 'center', fontSize: 13 },
-  banner: {
-    backgroundColor: colors.alertBg,
-    borderRadius: radius.md,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#f5c6cb',
-  },
-  bannerNetwork: { backgroundColor: '#fff3cd', borderColor: '#ffe08a' },
-  bannerText: { color: colors.error, fontWeight: '600', textAlign: 'center' },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  loadingLabel: { color: colors.muted, marginTop: 12, textAlign: 'center' },
-  sectionTitle: { fontWeight: '700', fontSize: 16, color: colors.primaryDark, marginBottom: 10 },
-  retryButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
+  btnPrimary: {
+    minHeight: 44,
+    borderRadius: corners.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     alignItems: 'center',
-    marginVertical: 8,
+    justifyContent: 'center',
   },
-  retryText: {
-    color: colors.white,
-    fontWeight: '700',
+  disabled: { opacity: 0.6 },
+  btnText: { fontWeight: '700', fontSize: type.body },
+  badge: {
+    minHeight: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: corners.pill,
   },
+  badgeText: { fontWeight: '700', fontSize: type.caption },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    borderRadius: corners.md,
+    padding: space.md,
+    marginBottom: space.md,
+    borderWidth: 1,
+  },
+  bannerText: { flexShrink: 1, fontWeight: '600', textAlign: 'center' },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  loadingLabel: { marginTop: space.md, textAlign: 'center' },
+  sectionTitle: { fontWeight: '700', fontSize: type.body, marginBottom: space.sm },
+  retryButton: {
+    minHeight: 44,
+    borderRadius: corners.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: space.sm,
+  },
+  retryText: { fontWeight: '700' },
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: corners.pill,
+    borderWidth: 1,
+  },
+  chipText: { fontWeight: '600', fontSize: type.caption },
 });
 
-/** Style lặp lại giữa màn ao, lịch sử và lịch cho ăn. */
+/** Bố cục chung không phụ thuộc màu; màu nền được đặt theo theme tại màn hình. */
 export const shared = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  panel: { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.lg, marginTop: 16 },
-  panelTitle: { fontWeight: '700', fontSize: 16, color: colors.primaryDark, marginBottom: 10 },
-  muted: { color: colors.muted, textAlign: 'center' },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
-  chipTextActive: { color: colors.white },
-  errorText: { color: colors.error, marginBottom: 8, textAlign: 'center' },
 });

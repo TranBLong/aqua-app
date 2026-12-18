@@ -9,10 +9,10 @@ import {
   disconnectMqtt,
   subscribeMqtt,
   unsubscribeMqtt,
-  publishMqtt,
   addMqttListener,
 } from '../mqtt/mqttClient';
 
+/** Chỉ subscribe dữ liệu MQTT realtime của ao đang được mở. */
 export function useMqtt(pondId) {
   const { user } = useAuth();
 
@@ -71,18 +71,5 @@ export function useMqtt(pondId) {
     }, [pondId, user?.uid])
   );
 
-  const publish = useCallback(
-    (command) => {
-      const topic = `${MQTT_PREFIX}/${pondId}/control`;
-      return publishMqtt(topic, command);
-    },
-    [pondId]
-  );
-
-  return {
-    connected,
-    latest,
-    status,
-    publish,
-  };
+  return { connected, latest, status };
 }

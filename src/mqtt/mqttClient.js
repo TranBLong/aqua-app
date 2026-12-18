@@ -3,12 +3,12 @@ import {
   MQTT_FALLBACK_URL,
   MQTT_PREFIX,
 } from '../config';
+import { parseSensorMessage } from './parseSensorMessage';
 
 // Paho MQTT JavaScript
 const PahoModule = require('paho-mqtt');
 const Paho = PahoModule.default || PahoModule;
 const Client = Paho.MQTT?.Client || Paho.Client;
-const Message = Paho.MQTT?.Message || Paho.Message;
 
 const ENDPOINTS = [MQTT_URL, MQTT_FALLBACK_URL];
 
@@ -52,43 +52,6 @@ function getEndpoint(url) {
     path: match[4] || '/mqtt',
     useSSL: match[1] === 'wss',
   };
-}
-
-function parseSensorMessage(payload) {
-  try {
-    const data = JSON.parse(payload);
-
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      return null;
-    }
-
-    const result = {};
-    const numericFields = [
-      'temp', 'hum', 'ph', 'do', 'turbidity', 'uptime',
-    ];
-
-    numericFields.forEach((key) => {
-      if (typeof data[key] === 'number' && Number.isFinite(data[key])) {
-        result[key] = data[key];
-      }
-    });
-
-    ['pump', 'aerator', 'feeder', 'alert'].forEach((key) => {
-      if (typeof data[key] === 'boolean') {
-        result[key] = data[key];
-      } else if (data[key] === 0 || data[key] === 1) {
-        result[key] = Boolean(data[key]);
-      }
-    });
-
-    if (data.mode === 'auto' || data.mode === 'manual') {
-      result.mode = data.mode;
-    }
-
-    return Object.keys(result).length ? result : null;
-  } catch (_) {
-    return null;
-  }
 }
 
 function subscribeAll() {
@@ -243,21 +206,6 @@ export function unsubscribeMqtt(topic) {
       console.warn('[MQTT] Unsubscribe lỗi:', e.message);
     }
   }
-}
-
-export function publishMqtt(topic, payload) {
-  if (!client?.isConnected()) {
-    throw new Error('MQTT chưa kết nối');
-  }
-
-  const message = new Message(payload);
-  message.destinationName = topic;
-  message.qos = 1;
-  message.retained = false;
-
-  client.send(message);
-
-  return true;
 }
 
 export function getMqttPrefix() {

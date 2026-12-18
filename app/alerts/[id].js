@@ -3,38 +3,17 @@ import {
   ActivityIndicator, FlatList, RefreshControl, StyleSheet,
   Text, TouchableOpacity, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { api, subscribeNetworkRecovery } from '../../src/api';
-import { Badge, Card, EmptyState, ErrorBanner, RetryButton, ScreenLoading } from '../../src/ui';
+import { EmptyState, ErrorBanner, RetryButton, ScreenLoading } from '../../src/ui';
+import { AlertItem } from '../../src/components/AlertItem';
+import { useAppStyles, useAppTheme } from '../../src/theme';
 
-const TYPE_ICON = {
-  ph_low: '🧪',
-  ph_high: '🧪',
-  ph_normal: '🧪',
-  do_low: '🫧',
-  do_high: '🫧',
-  do_normal: '🫧',
-  temp_high: '🌡️',
-  temp_low: '🌡️',
-  temp_normal: '🌡️',
-  turbidity_high: '🌫️',
-  turbidity_low: '🌫️',
-  turbidity_normal: '🌫️',
-  device_offline: '📡',
-  device_online: '📡',
-};
-
-function formatTime(ts) {
-  if (!ts) return '--';
-  const d = new Date(ts);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm} ${hh}:${mi}`;
-}
-
+/** Màn danh sách cảnh báo với lọc chưa đọc và thao tác đánh dấu đã đọc. */
 export default function AlertsScreen() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, spacing, iconSize } = useAppTheme();
   const { id, name } = useLocalSearchParams();
   const [alerts, setAlerts] = useState(null);
   const [error, setError] = useState('');
@@ -106,8 +85,14 @@ export default function AlertsScreen() {
               onPress={markAllRead}
               disabled={markingAll || unreadCount === 0}
               style={{ opacity: unreadCount === 0 ? 0.45 : 1 }}
+              accessibilityRole="button"
+              accessibilityLabel="Đánh dấu tất cả cảnh báo đã đọc"
+              accessibilityState={{ disabled: markingAll || unreadCount === 0, busy: markingAll }}
             >
-              <Text style={styles.headerBtn}>{markingAll ? '...' : 'Đọc hết'}</Text>
+              <View style={styles.readAll}>
+                <Ionicons name="checkmark-done-outline" size={iconSize.md} color={palette.onPrimary} />
+                <Text style={[styles.headerBtn, { color: palette.onPrimary }]}>{markingAll ? '...' : 'Đọc hết'}</Text>
+              </View>
             </TouchableOpacity>
           ),
         }}
@@ -117,6 +102,9 @@ export default function AlertsScreen() {
         <TouchableOpacity
           style={[styles.filterBtn, filter === 'all' && styles.filterActive]}
           onPress={() => setFilter('all')}
+          accessibilityRole="button"
+          accessibilityLabel="Tất cả cảnh báo"
+          accessibilityState={{ selected: filter === 'all' }}
         >
           <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
             Tất cả
@@ -125,6 +113,9 @@ export default function AlertsScreen() {
         <TouchableOpacity
           style={[styles.filterBtn, filter === 'unread' && styles.filterActive]}
           onPress={() => setFilter('unread')}
+          accessibilityRole="button"
+          accessibilityLabel="Cảnh báo chưa đọc"
+          accessibilityState={{ selected: filter === 'unread' }}
         >
           <Text style={[styles.filterText, filter === 'unread' && styles.filterTextActive]}>
             Chưa đọc{unreadCount > 0 ? ` (${unreadCount})` : ''}
@@ -138,7 +129,7 @@ export default function AlertsScreen() {
         <FlatList
           data={filtered}
           keyExtractor={(a) => a.id}
-          contentContainerStyle={{ padding: 16, paddingTop: 8 }}
+          contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.sm }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={
             <View>
@@ -155,99 +146,33 @@ export default function AlertsScreen() {
               />
             </View>
           }
-          renderItem={({ item }) => {
-            const unread = !item.read;
-            const icon = TYPE_ICON[item.type] || '⚠️';
-            const valueStr =
-              item.value != null && item.threshold != null
-                ? `${item.value} / ${item.threshold}`
-                : item.value != null
-                  ? String(item.value)
-                  : '';
-
-            return (
-              <TouchableOpacity
-                style={[styles.row, unread && styles.rowUnread]}
-                onPress={() => unread && markRead(item.id)}
-                activeOpacity={unread ? 0.7 : 1}
-              >
-                <View style={styles.iconWrap}>
-                  <Text style={styles.icon}>{icon}</Text>
-                  {unread && <View style={styles.dot} />}
-                </View>
-                <View style={styles.body}>
-                  <Text style={[styles.message, unread && { fontWeight: '700' }]}>
-                    {item.message || item.type}
-                  </Text>
-                  {item.status === 'transition' ? (
-                    <Text
-                      style={
-                        item.state === 'normal' || item.state === 'online'
-                          ? styles.recovered
-                          : styles.open
-                      }
-                    >
-                      {item.state === 'normal'
-                        ? 'Đã chuyển về Bình thường · đã gửi thông báo'
-                        : item.state === 'online'
-                          ? 'Thiết bị đã kết nối lại · đã gửi thông báo'
-                          : item.state === 'offline'
-                            ? 'Thiết bị mất kết nối · đã gửi thông báo'
-                            : `Trạng thái ${item.state === 'low' ? 'Thấp' : 'Cao'} · đã gửi thông báo`}
-                    </Text>
-                  ) : item.status === 'recovered' ? (
-                    <Text style={styles.recovered}>Đã hồi phục · không gửi thông báo</Text>
-                  ) : item.status === 'open' ? (
-                    <Text style={styles.open}>Đã gửi thông báo</Text>
-                  ) : null}
-                  {!!valueStr && (
-                    <Text style={styles.meta}>Giá trị / ngưỡng: {valueStr}</Text>
-                  )}
-                  <Text style={styles.time}>{formatTime(item.ts)}</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+          renderItem={({ item }) => (
+            <AlertItem
+              item={item}
+              unread={!item.read}
+              onPress={() => !item.read && markRead(item.id)}
+            />
+          )}
         />
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f2f8fb' },
-  headerBtn: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  filterRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  headerBtn: { fontWeight: '700', fontSize: typography.caption + 2 },
+  readAll: { minHeight: layout.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  filterRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
   filterBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#e8f1f6',
+    minHeight: layout.touchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
   },
-  filterActive: { backgroundColor: '#0b6e99' },
-  filterText: { color: '#0b3d5c', fontWeight: '600' },
-  filterTextActive: { color: '#fff' },
-  row: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  rowUnread: { backgroundColor: '#eef7fb' },
-  iconWrap: { width: 40, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 2 },
-  icon: { fontSize: 22 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#c0392b', marginTop: 4 },
-  body: { flex: 1 },
-  message: { fontSize: 15, color: '#0b3d5c' },
-  meta: { fontSize: 13, color: '#778', marginTop: 3 },
-  time: { fontSize: 12, color: '#99a', marginTop: 4 },
-  recovered: { fontSize: 12, color: '#1e7f4f', fontWeight: '700', marginTop: 4 },
-  open: { fontSize: 12, color: '#c0392b', fontWeight: '700', marginTop: 4 },
-  muted: { color: '#778', textAlign: 'center' },
-  error: { color: '#c0392b', marginBottom: 10, textAlign: 'center' },
+  filterActive: { backgroundColor: colors.primary },
+  filterText: { color: colors.primaryDark, fontWeight: '600' },
+  filterTextActive: { color: colors.onPrimary },
 });

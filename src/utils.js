@@ -57,6 +57,8 @@ export function metricState(key, val, thresholds) {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
   if (val < min) return 'low';
   if (val > max) return 'high';
+  const margin = (max - min) * 0.1;
+  if (val - min <= margin || max - val <= margin) return 'near';
   return 'normal';
 }
 

@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { DEVICES, METRICS, statusColors } from '../../src/constants';
-import { colors } from '../../src/theme';
-import { ErrorBanner, shared } from '../../src/ui';
+import { DEVICES, METRICS } from '../../src/constants';
+import { ErrorBanner, Badge, shared } from '../../src/ui';
 import { usePondLatest } from '../../src/hooks/usePondLatest';
 import { MetricTile } from '../../src/components/MetricTile';
 import { DeviceSwitch } from '../../src/components/DeviceSwitch';
 import { FeedButton } from '../../src/components/FeedButton';
 import { PondSparkline } from '../../src/components/PondSparkline';
+import { Toast } from '../../src/components/Toast';
+import { useAppStyles, useAppTheme } from '../../src/theme';
 
-/** Màn chi tiết ao: số liệu realtime, biểu đồ ngắn và điều khiển thiết bị. */
+/** Màn chi tiết ao: trạng thái kết nối, chỉ số, biểu đồ và điều khiển. */
 export default function PondDetail() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, spacing, iconSize } = useAppTheme();
   const { id, name } = useLocalSearchParams();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -21,165 +26,202 @@ export default function PondDetail() {
   const chartData = (pond.history || [])
     .filter((row) => typeof row[metricKey] === 'number')
     .map((row) => ({ value: row[metricKey] }));
-
-  const mqttColor = pond.mqttConnected
-    ? statusColors.online
+  const mqttLabel = pond.mqttConnected
+    ? 'MQTT đã kết nối'
     : pond.mqttStatus.connection === 'reconnecting'
-      ? statusColors.reconnecting
-      : statusColors.disconnected;
+      ? 'MQTT đang kết nối lại'
+      : 'MQTT mất kết nối';
+  const mqttIcon = pond.mqttConnected
+    ? 'wifi'
+    : pond.mqttStatus.connection === 'reconnecting'
+      ? 'sync-outline'
+      : 'cloud-offline-outline';
+
+  const sendWithHaptic = (key, body) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      .catch((error) => console.warn('[haptics] Không phát được rung:', error.message));
+    pond.sendCommand(key, body);
+  };
 
   return (
-    <ScrollView style={shared.screen} contentContainerStyle={{ padding: 16 }}>
-      <Stack.Screen options={{ title: pond.pondName }} />
-      <View style={shared.rowBetween}>
-        <Text style={[styles.badge, { color: pond.online ? statusColors.online : statusColors.offline }]}>
-          {pond.online ? '● Thiết bị online' : '○ Thiết bị offline'}
-        </Text>
-        {pond.latest?.deviceAlert && <Text style={styles.warn}>⚠ Có cảnh báo</Text>}
-      </View>
-      <Text style={[styles.mqttBadge, { color: mqttColor }]}>
-        {pond.mqttConnected
-          ? '● MQTT: đã kết nối'
-          : pond.mqttStatus.connection === 'reconnecting'
-            ? '◌ MQTT: đang kết nối lại'
-            : '○ MQTT: mất kết nối'}
-      </Text>
-
-      <View style={styles.actionRow}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => router.push({ pathname: '/alerts/[id]', params: { id, name } })}>
-          <Text style={styles.actionText}>🔔 Cảnh báo{pond.unreadCount > 0 ? ` (${pond.unreadCount})` : ''}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => router.push({ pathname: '/thresholds/[id]', params: { id, name } })}>
-          <Text style={styles.actionText}>⚙️ Ngưỡng</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={[styles.actionRow, { marginTop: 8 }]}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => router.push({ pathname: '/schedules/[id]', params: { id, name } })}>
-          <Text style={styles.actionText}>📅 Lịch cho ăn</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => router.push({ pathname: '/edit-pond/[id]', params: { id } })}>
-          <Text style={styles.actionText}>✏️ Sửa ao</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ErrorBanner message={pond.historyError} />
-
-      {/* Hiển thị thời gian nhận dữ liệu cảm biến gần nhất */}
-      <View style={styles.lastUpdateContainer}>
-        <Text
-          style={[
-            styles.lastUpdateText,
-            {
-              color:
-                pond.lastUpdateAt &&
-                pond.now - pond.lastUpdateAt > 30000
-                  ? colors.error
-                  : '#0b6e99',
-            },
-          ]}
-        >
-          {pond.lastUpdateAt
-            ? `Cập nhật lần cuối: ${Math.floor(
-                (pond.now - pond.lastUpdateAt) / 1000
-              )} giây trước`
-            : 'Đang chờ dữ liệu cảm biến...'}
-        </Text>
-      </View>
-
-      <View style={styles.grid}>
-        {METRICS.map((item) => (
-          <MetricTile
-            key={item.key}
-            metric={item}
-            value={pond.displayLatest?.[item.key]}
-            thresholds={pond.thresholds}
-            selected={metricKey === item.key}
-            onPress={() => setMetricKey(item.key)}
-          />
-        ))}
-      </View>
-
-      <PondSparkline
-        metric={metric}
-        points={chartData}
-        loading={pond.history === null}
-        chartWidth={width - 100}
-        onRefresh={pond.loadHistory}
-      />
-
-      <TouchableOpacity
-        style={styles.historyLink}
-        onPress={() => router.push({ pathname: '/history/[id]', params: { id, name: pond.pondName || name } })}
+    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <ScrollView
+        style={[shared.screen, { backgroundColor: palette.background }]}
+        contentContainerStyle={styles.content}
       >
-        <Text style={styles.historyLinkText}>📈 Xem lịch sử chi tiết</Text>
-      </TouchableOpacity>
+        <Stack.Screen options={{ title: pond.pondName }} />
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>Điều khiển thiết bị</Text>
-        <DeviceSwitch
-          label="🤖 Chế độ tự động"
-          value={pond.isAuto}
-          loading={!!pond.pendingCommands.mode}
-          disabled={!pond.online || pond.busyKey === 'mode'}
-          onValueChange={(value) =>
-            pond.sendCommand('mode', {
-              mode: value ? 'auto' : 'manual',
-            })
-          }
+        <View style={styles.header}>
+          <Text style={[styles.pondName, { color: palette.primaryDark }]}>{pond.pondName}</Text>
+          <View style={styles.badges}>
+            <Badge
+              tone={pond.online ? 'online' : 'offline'}
+              iconName={pond.online ? 'checkmark-circle-outline' : 'ellipse-outline'}
+              label={pond.online ? 'Online' : 'Offline'}
+            />
+            <Badge
+              tone={pond.mqttConnected ? 'mqtt' : 'muted'}
+              iconName={mqttIcon}
+              label={mqttLabel}
+            />
+          </View>
+        </View>
+        {!!pond.displayLatest?.deviceAlert && (
+          <View style={[styles.alert, { backgroundColor: palette.warningSurface }]}>
+            <Ionicons name="alert-circle-outline" size={iconSize.md} color={palette.warning} />
+            <Text style={[styles.alertText, { color: palette.warning }]}>Có cảnh báo cảm biến</Text>
+          </View>
+        )}
+
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => router.push({ pathname: '/alerts/[id]', params: { id, name } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Mở cảnh báo${pond.unreadCount ? `, ${pond.unreadCount} chưa đọc` : ''}`}
+          >
+            <Ionicons name="notifications-outline" size={iconSize.lg} color={palette.primary} />
+            <Text style={[styles.actionText, { color: palette.primaryDark }]}>
+              Cảnh báo{pond.unreadCount > 0 ? ` (${pond.unreadCount})` : ''}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => router.push({ pathname: '/thresholds/[id]', params: { id, name } })}
+            accessibilityRole="button"
+            accessibilityLabel="Chỉnh ngưỡng cảnh báo"
+          >
+            <Ionicons name="options-outline" size={iconSize.lg} color={palette.primary} />
+            <Text style={[styles.actionText, { color: palette.primaryDark }]}>Ngưỡng</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => router.push({ pathname: '/schedules/[id]', params: { id, name } })}
+            accessibilityRole="button"
+            accessibilityLabel="Mở lịch cho ăn"
+          >
+            <Ionicons name="calendar-outline" size={iconSize.lg} color={palette.primary} />
+            <Text style={[styles.actionText, { color: palette.primaryDark }]}>Lịch cho ăn</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => router.push({ pathname: '/edit-pond/[id]', params: { id } })}
+            accessibilityRole="button"
+            accessibilityLabel="Chỉnh sửa ao"
+          >
+            <Ionicons name="create-outline" size={iconSize.lg} color={palette.primary} />
+            <Text style={[styles.actionText, { color: palette.primaryDark }]}>Sửa ao</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ErrorBanner message={pond.historyError} />
+        <View style={styles.lastUpdateContainer}>
+          <Ionicons name="time-outline" size={iconSize.sm} color={palette.muted} />
+          <Text style={[styles.lastUpdateText, {
+            color: pond.lastUpdateAt && pond.now - pond.lastUpdateAt > 30000
+              ? palette.danger
+              : palette.primary,
+          }]}>
+            {pond.lastUpdateAt
+              ? `Cập nhật lần cuối: ${Math.floor((pond.now - pond.lastUpdateAt) / 1000)} giây trước`
+              : 'Đang chờ dữ liệu cảm biến...'}
+          </Text>
+        </View>
+
+        <View style={styles.grid}>
+          {METRICS.map((item) => (
+            <MetricTile
+              key={item.key}
+              metric={item}
+              value={pond.displayLatest?.[item.key]}
+              thresholds={pond.thresholds}
+              selected={metricKey === item.key}
+              onPress={() => setMetricKey(item.key)}
+            />
+          ))}
+        </View>
+
+        <PondSparkline
+          metric={metric}
+          points={chartData}
+          loading={pond.history === null}
+          chartWidth={width - spacing.xl * 2}
+          onRefresh={pond.loadHistory}
         />
-        <Text style={styles.hint}>
-          Tự động: bật sục khí khi oxy thấp, bật bơm khi nước đục. Bật/tắt tay bên dưới sẽ chuyển sang chế độ thủ công.
-        </Text>
-        {DEVICES.map((device) => (
+
+        <TouchableOpacity
+          style={[styles.historyLink, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          onPress={() => router.push({ pathname: '/history/[id]', params: { id, name: pond.pondName || name } })}
+          accessibilityRole="button"
+          accessibilityLabel="Xem lịch sử cảm biến chi tiết"
+        >
+          <Ionicons name="analytics-outline" size={iconSize.lg} color={palette.primary} />
+          <Text style={[styles.historyLinkText, { color: palette.primary }]}>Xem lịch sử chi tiết</Text>
+        </TouchableOpacity>
+
+        <View style={[styles.panel, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.panelTitle, { color: palette.primaryDark }]}>Điều khiển thiết bị</Text>
           <DeviceSwitch
-            key={device.key}
-            label={`${device.icon} ${device.label}`}
-            value={!!pond.displayLatest?.[device.key]}
-            loading={!!pond.pendingCommands[device.key]}
-            disabled={!pond.online || pond.busyKey === device.key}
-            onValueChange={(value) =>
-              pond.sendCommand(device.key, {
+            label="Chế độ tự động"
+            iconName="sync-outline"
+            value={pond.isAuto}
+            loading={!!pond.pendingCommands.mode}
+            disabled={!pond.online || !!pond.pendingCommands.mode}
+            onValueChange={(value) => sendWithHaptic('mode', { mode: value ? 'auto' : 'manual' })}
+          />
+          <Text style={[styles.hint, { color: palette.muted }]}>
+            Tự động: bật sục khí khi oxy thấp, bật bơm khi nước đục. Bật/tắt thiết bị sẽ chuyển sang chế độ thủ công.
+          </Text>
+          {DEVICES.map((device) => (
+            <DeviceSwitch
+              key={device.key}
+              label={device.label}
+              iconName={device.iconName}
+              value={!!pond.displayLatest?.[device.key]}
+              loading={!!pond.pendingCommands[device.key]}
+              disabled={!pond.online || !!pond.pendingCommands[device.key]}
+              onValueChange={(value) => sendWithHaptic(device.key, {
                 device: device.key,
                 state: value,
-              })
-            }
+              })}
+            />
+          ))}
+          <FeedButton
+            title={pond.pendingCommands.feeder
+              ? 'Đang chờ xác nhận...'
+              : pond.displayLatest?.feeder
+                ? 'Đang cho ăn...'
+                : 'Cho ăn ngay'}
+            loading={!!pond.pendingCommands.feeder}
+            disabled={!pond.online || !!pond.pendingCommands.feeder}
+            onPress={() => sendWithHaptic('feeder', { device: 'feeder', state: true })}
           />
-        ))}
-        <FeedButton
-          title={pond.displayLatest?.feeder ? '🍤 Đang cho ăn...' : '🍤 Cho ăn ngay'}
-          disabled={!pond.online || pond.busyKey === 'feeder'}
-          onPress={() => pond.sendCommand('feeder', { device: 'feeder', state: true })}
-        />
-      </View>
-    </ScrollView>
+        </View>
+      </ScrollView>
+      <Toast toast={pond.toast} onDismiss={pond.dismissToast} />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  badge: { fontWeight: '700', fontSize: 15 },
-  mqttBadge: { fontSize: 13, fontWeight: '700', marginTop: 6 },
-  warn: { color: colors.error, fontWeight: '700' },
-  actionRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  actionBtn: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 10, paddingVertical: 12,
-    alignItems: 'center', borderWidth: 1, borderColor: '#cde0ea',
-  },
-  actionText: { color: '#0b3d5c', fontWeight: '700', fontSize: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
-  historyLink: {
-    backgroundColor: '#fff', borderRadius: 10, paddingVertical: 14,
-    alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: '#cde0ea',
-  },
-  historyLinkText: { color: '#0b6e99', fontWeight: '700', fontSize: 15 },
-  panel: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginTop: 16 },
-  panelTitle: { fontWeight: '700', fontSize: 16, color: '#0b3d5c', marginBottom: 10 },
-  hint: { color: '#889', fontSize: 12, marginBottom: 6 },
-  lastUpdateContainer: {
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  lastUpdateText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+const createStyles = ({ spacing, radius, typography, layout }) => StyleSheet.create({
+  screen: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  header: { gap: spacing.sm, marginBottom: spacing.sm },
+  pondName: { fontSize: typography.title, fontWeight: '800' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  alert: { minHeight: layout.alertHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.sm, padding: spacing.sm },
+  alertText: { fontWeight: '700' },
+  actionRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  actionBtn: { flex: 1, minHeight: layout.controlHeight, flexDirection: 'row', gap: spacing.xs, borderRadius: radius.md, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center', borderWidth: layout.borderWidth },
+  actionText: { fontWeight: '700', fontSize: typography.caption },
+  lastUpdateContainer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.xs },
+  lastUpdateText: { flex: 1, fontSize: typography.caption, fontWeight: '600' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.sm },
+  historyLink: { minHeight: layout.controlHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md, borderWidth: layout.borderWidth },
+  historyLinkText: { fontWeight: '700', fontSize: typography.caption + 2 },
+  panel: { borderWidth: layout.borderWidth, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.lg },
+  panelTitle: { fontWeight: '700', fontSize: typography.body, marginBottom: spacing.sm },
+  hint: { fontSize: typography.caption, marginBottom: spacing.xs, lineHeight: typography.captionLineHeight },
 });

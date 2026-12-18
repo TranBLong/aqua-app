@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useAppStyles, useAppTheme } from '../theme';
 import { TIME_REGEX, DAY_LABELS } from '../constants';
 import { formatTimeInput } from '../utils';
 
@@ -11,6 +12,8 @@ export function ScheduleForm({
   formLabel, setFormLabel, formEnabled, setFormEnabled,
   formError, saving, onClose, onSave,
 }) {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette } = useAppTheme();
   const timeError = formTime && !TIME_REGEX.test(formTime)
     ? 'Giờ phải đúng định dạng HH:mm (00:00–23:59).'
     : '';
@@ -30,7 +33,7 @@ export function ScheduleForm({
             value={formTime}
             onChangeText={(text) => setFormTime(formatTimeInput(text))}
             placeholder="08:30"
-            placeholderTextColor="#99a"
+            placeholderTextColor={palette.muted}
             keyboardType="number-pad"
             maxLength={5}
           />
@@ -44,6 +47,9 @@ export function ScheduleForm({
                   key={day}
                   style={[styles.dayChip, active && styles.dayChipOn]}
                   onPress={() => toggleDay(day)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
                 >
                   <Text style={[styles.dayChipText, active && styles.dayChipTextOn]}>{label}</Text>
                 </TouchableOpacity>
@@ -57,16 +63,28 @@ export function ScheduleForm({
             value={formLabel}
             onChangeText={setFormLabel}
             placeholder="VD: Cho ăn sáng"
-            placeholderTextColor="#99a"
+            placeholderTextColor={palette.muted}
             maxLength={60}
           />
           <View style={styles.switchRow}>
             <Text style={styles.fieldLabel}>Bật lịch</Text>
-            <Switch value={formEnabled} onValueChange={setFormEnabled} />
+            <Switch
+              value={formEnabled}
+              onValueChange={setFormEnabled}
+              trackColor={{ false: palette.border, true: palette.success }}
+              thumbColor={palette.surface}
+              accessibilityLabel="Bật lịch"
+              accessibilityRole="switch"
+            />
           </View>
           {!!formError && <Text style={styles.error}>{formError}</Text>}
           <View style={styles.modalActions}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Hủy"
+            >
               <Text style={styles.cancelText}>Hủy</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -76,6 +94,9 @@ export function ScheduleForm({
               ]}
               onPress={onSave}
               disabled={saving || !!timeError || !!daysError}
+              accessibilityRole="button"
+              accessibilityLabel={saving ? 'Đang lưu lịch' : 'Lưu lịch'}
+              accessibilityState={{ disabled: saving || !!timeError || !!daysError, busy: !!saving }}
             >
               <Text style={styles.saveText}>
                 {saving ? 'Đang lưu...' : 'Lưu'}
@@ -88,28 +109,28 @@ export function ScheduleForm({
   );
 }
 
-const styles = StyleSheet.create({
-  daysRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  dayChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: '#e8f1f6' },
-  dayChipOn: { backgroundColor: '#0b6e99' },
-  dayChipText: { fontSize: 12, fontWeight: '600', color: '#0b3d5c' },
-  dayChipTextOn: { color: '#fff' },
-  error: { color: '#c0392b', marginBottom: 8, textAlign: 'center' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  daysRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
+  dayChip: { minHeight: layout.touchTarget, minWidth: layout.touchTarget, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  dayChipOn: { backgroundColor: colors.primary },
+  dayChipText: { fontSize: typography.caption, fontWeight: '600', color: colors.primaryDark },
+  dayChipTextOn: { color: colors.onPrimary },
+  error: { color: colors.danger, marginBottom: spacing.sm, textAlign: 'center' },
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   modalBox: {
-    backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18,
-    padding: 20, paddingBottom: 32,
+    backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+    padding: spacing.lg, paddingBottom: spacing.xl,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0b3d5c', marginBottom: 16, textAlign: 'center' },
-  fieldLabel: { fontWeight: '600', color: '#0b3d5c', marginBottom: 6, marginTop: 10 },
+  modalTitle: { fontSize: typography.subtitle, fontWeight: '800', color: colors.primaryDark, marginBottom: spacing.lg, textAlign: 'center' },
+  fieldLabel: { fontWeight: '600', color: colors.primaryDark, marginBottom: spacing.xs, marginTop: spacing.sm },
   input: {
-    borderWidth: 1, borderColor: '#cde0ea', borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: '#223', backgroundColor: '#fafcfe',
+    minHeight: layout.controlHeight, borderWidth: layout.borderWidth, borderColor: colors.border, borderRadius: radius.md,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.body, color: colors.text, backgroundColor: colors.background,
   },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  modalActions: { flexDirection: 'row', gap: 12, marginTop: 20 },
-  cancelBtn: { flex: 1, borderRadius: 10, padding: 14, alignItems: 'center', backgroundColor: '#e8f1f6' },
-  cancelText: { color: '#0b3d5c', fontWeight: '700' },
-  saveBtn: { flex: 1, borderRadius: 10, padding: 14, alignItems: 'center', backgroundColor: '#0b6e99' },
-  saveText: { color: '#fff', fontWeight: '700' },
+  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm },
+  modalActions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
+  cancelBtn: { flex: 1, minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt },
+  cancelText: { color: colors.primaryDark, fontWeight: '700' },
+  saveBtn: { flex: 1, minHeight: layout.controlHeight, borderRadius: radius.md, padding: spacing.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  saveText: { color: colors.onPrimary, fontWeight: '700' },
 });

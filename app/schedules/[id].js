@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { MAX_SCHEDULES } from '../../src/constants';
 import { ErrorBanner, RetryButton, shared } from '../../src/ui';
@@ -8,31 +9,42 @@ import { ScheduleItem } from '../../src/components/ScheduleItem';
 import { ScheduleForm } from '../../src/components/ScheduleForm';
 import { FeedButton } from '../../src/components/FeedButton';
 import { formatFeedTime } from '../../src/utils';
+import { useAppStyles, useAppTheme } from '../../src/theme';
 
-/** Màn lịch cho ăn: danh sách lịch, form và nhật ký. */
+/** Màn quản lý lịch cho ăn và nhật ký hoạt động. */
 export default function SchedulesScreen() {
+  const styles = useAppStyles(createStyles);
+  const { colors: palette, spacing, iconSize } = useAppTheme();
   const { id, name } = useLocalSearchParams();
   const schedule = useSchedules(id);
 
   return (
-    <View style={shared.screen}>
+    <View style={[shared.screen, { backgroundColor: palette.background }]}>
       <Stack.Screen
         options={{
           title: name ? `Lịch cho ăn · ${name}` : 'Lịch cho ăn',
           headerRight: () => (
-            <TouchableOpacity onPress={schedule.openAdd} disabled={!schedule.canAdd} style={{ opacity: schedule.canAdd ? 1 : 0.4 }}>
-              <Text style={styles.headerBtn}>＋ Thêm lịch</Text>
+            <TouchableOpacity
+              onPress={schedule.openAdd}
+              disabled={!schedule.canAdd}
+              style={[styles.headerAction, { opacity: schedule.canAdd ? 1 : 0.4 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Thêm lịch cho ăn"
+              accessibilityState={{ disabled: !schedule.canAdd }}
+            >
+              <Ionicons name="add-circle-outline" size={iconSize.lg} color={palette.onPrimary} />
+              <Text style={[styles.headerBtn, { color: palette.onPrimary }]}>Thêm lịch</Text>
             </TouchableOpacity>
           ),
         }}
       />
       {schedule.schedules === null ? (
-        <ActivityIndicator size="large" color="#0b6e99" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={palette.primary} style={{ marginTop: spacing.xl }} />
       ) : (
         <FlatList
           data={schedule.schedules}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+          contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}
           refreshControl={<RefreshControl refreshing={schedule.refreshing} onRefresh={schedule.onRefresh} />}
           ListHeaderComponent={
             <View>
@@ -48,7 +60,7 @@ export default function SchedulesScreen() {
               <Text style={styles.sectionTitle}>Lịch đã đặt</Text>
             </View>
           }
-          ListEmptyComponent={<Text style={styles.muted}>Chưa có lịch nào. Bấm "＋ Thêm lịch" để tạo.</Text>}
+          ListEmptyComponent={<Text style={styles.muted}>Chưa có lịch nào. Bấm “Thêm lịch” để tạo.</Text>}
           renderItem={({ item }) => (
             <ScheduleItem
               item={item}
@@ -58,26 +70,27 @@ export default function SchedulesScreen() {
             />
           )}
           ListFooterComponent={
-            <View style={{ marginTop: 20 }}>
+            <View style={{ marginTop: spacing.lg }}>
               <FeedButton
                 variant="schedule"
-                title={schedule.feeding ? 'Đang gửi...' : '🍤 Cho ăn ngay'}
+                title={schedule.feeding ? 'Đang gửi...' : 'Cho ăn ngay'}
+                loading={schedule.feeding}
                 disabled={schedule.feeding}
                 onPress={schedule.feedNow}
               />
               <Text style={styles.note}>
                 Lịch chạy trên server (giờ Việt Nam). Server phải đang hoạt động để lịch được thực thi.
               </Text>
-              <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Lịch sử cho ăn</Text>
+              <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Lịch sử cho ăn</Text>
               {schedule.logs === null ? (
-                <ActivityIndicator color="#0b6e99" style={{ marginVertical: 16 }} />
+                <ActivityIndicator color={palette.primary} style={{ marginVertical: spacing.lg }} />
               ) : schedule.logs.length === 0 ? (
                 <Text style={styles.muted}>Chưa có lần cho ăn nào.</Text>
               ) : (
                 schedule.logs.map((log) => (
                   <View key={log.id} style={styles.logRow}>
                     <Text style={styles.logText}>
-                      🍤 {formatFeedTime(log.ts)} — {log.source === 'schedule' ? 'Theo lịch' : 'Thủ công'}
+                      {formatFeedTime(log.ts)} — {log.source === 'schedule' ? 'Theo lịch' : 'Thủ công'}
                     </Text>
                   </View>
                 ))
@@ -106,12 +119,13 @@ export default function SchedulesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerBtn: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#0b3d5c', marginBottom: 10 },
-  limitHint: { color: '#e67e22', marginBottom: 8, textAlign: 'center', fontWeight: '600' },
-  note: { color: '#778', fontSize: 12, textAlign: 'center', marginTop: 10, lineHeight: 18 },
-  logRow: { backgroundColor: '#fff', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 6 },
-  logText: { color: '#334', fontSize: 14 },
-  muted: { color: '#778', textAlign: 'center', marginVertical: 12 },
+const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleSheet.create({
+  headerAction: { minHeight: layout.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  headerBtn: { fontWeight: '700', fontSize: typography.caption + 2 },
+  sectionTitle: { fontSize: typography.body, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.sm },
+  limitHint: { color: colors.warning, marginBottom: spacing.sm, textAlign: 'center', fontWeight: '600' },
+  note: { color: colors.muted, fontSize: typography.caption, textAlign: 'center', marginTop: spacing.sm, lineHeight: typography.captionLineHeight },
+  logRow: { backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.xs },
+  logText: { color: colors.text, fontSize: typography.caption + 2 },
+  muted: { color: colors.muted, textAlign: 'center', marginVertical: spacing.md },
 });

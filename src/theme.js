@@ -1,43 +1,144 @@
-export const colors = {
-  primary: '#0b6e99',
-  primaryDark: '#0b3d5c',
-  bg: '#f2f8fb',
-  card: '#fff',
-  text: '#223',
-  muted: '#778',
-  border: '#cde0ea',
-  error: '#c0392b',
-  success: '#1b7f45',
-  warning: '#e67e22',
-  offline: '#777',
-  onlineBg: '#d4f3df',
-  offlineBg: '#eee',
-  alertBg: '#fdecea',
-  white: '#fff',
-  splashSub: '#cfe9f5',
-};
+import { useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 
+/** Thang khoảng cách dùng chung: 4, 8, 12, 16 và 24 dp. */
 export const spacing = {
   xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 20,
-  xxl: 24,
+  xl: 24,
 };
 
+/** Bán kính bo góc chuẩn cho thẻ, nút và huy hiệu. */
 export const radius = {
   sm: 8,
-  md: 10,
-  lg: 12,
-  xl: 14,
-  pill: 20,
+  md: 12,
+  lg: 16,
+  pill: 999,
 };
 
-export const shadow = {
-  shadowColor: '#000',
-  shadowOpacity: 0.07,
+/** Kiểu chữ dùng chung trong giao diện. */
+export const typography = {
+  caption: 12,
+  captionLineHeight: 18,
+  body: 16,
+  bodyLineHeight: 20,
+  subtitle: 18,
+  title: 22,
+  display: 32,
+};
+
+/** Cỡ icon theo cấp độ và chức năng. */
+export const iconSize = {
+  xs: 14,
+  sm: 16,
+  md: 18,
+  lg: 20,
+  xl: 24,
+  xxl: 28,
+  feature: 36,
+  hero: 44,
+  brand: 56,
+  splash: 64,
+};
+
+/** Kích thước ảnh/biểu đồ có vai trò cụ thể trong bố cục. */
+export const layout = {
+  touchTarget: 44,
+  controlHeight: 48,
+  rowHeight: 52,
+  alertHeight: 40,
+  badgeHeight: 28,
+  markerSize: 8,
+  metricTileHeight: 128,
+  borderWidth: 1,
+  emptyActionWidth: 160,
+  pondPhotoHeight: 180,
+  pondCardImageHeight: 128,
+  compactChartHeight: 180,
+  historyChartHeight: 200,
+};
+
+const palettes = {
+  light: {
+    primary: '#0b6e99',
+    primaryDark: '#0b3d5c',
+    success: '#16794a',
+    warning: '#9a5200',
+    danger: '#b42318',
+    surface: '#ffffff',
+    surfaceAlt: '#e8f1f6',
+    background: '#f2f8fb',
+    text: '#22313a',
+    muted: '#52636d',
+    border: '#cde0ea',
+    onPrimary: '#ffffff',
+    successSurface: '#e4f5ea',
+    warningSurface: '#fff3cd',
+    dangerSurface: '#fdecea',
+    disabled: '#aabac3',
+    overlay: 'rgba(0, 0, 0, 0.45)',
+    temperature: '#b54708',
+    ph: '#6941c6',
+    oxygen: '#0b6e99',
+    turbidity: '#52636d',
+    white: '#ffffff',
+  },
+  dark: {
+    primary: '#66c5e3',
+    primaryDark: '#a6e2f2',
+    success: '#69d39a',
+    warning: '#ffca76',
+    danger: '#ff827a',
+    surface: '#142933',
+    surfaceAlt: '#1d3742',
+    background: '#091a22',
+    text: '#edf6f8',
+    muted: '#b4c6ce',
+    border: '#3a5661',
+    onPrimary: '#08202a',
+    successSurface: '#173c31',
+    warningSurface: '#49351e',
+    dangerSurface: '#482a2b',
+    disabled: '#526771',
+    overlay: 'rgba(0, 0, 0, 0.72)',
+    temperature: '#ffb36b',
+    ph: '#c4a7ff',
+    oxygen: '#66c5e3',
+    turbidity: '#bdcbd0',
+    white: '#ffffff',
+  },
+};
+
+/** Bảng màu sáng mặc định cho cấu hình tĩnh và thư viện biểu đồ. */
+export const colors = palettes.light;
+
+const baseShadow = {
+  shadowOpacity: 0.08,
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },
   elevation: 2,
 };
+
+/** Lấy bộ token theo chế độ sáng/tối của thiết bị. */
+export function useAppTheme() {
+  const scheme = useColorScheme();
+  const dark = scheme === 'dark';
+  return {
+    colors: dark ? palettes.dark : palettes.light,
+    spacing,
+    radius,
+    layout,
+    iconSize,
+    typography,
+    shadow: { ...baseShadow, shadowColor: dark ? '#000000' : '#173744' },
+    isDark: dark,
+  };
+}
+
+/** Tạo StyleSheet phụ thuộc bảng màu hiện tại để hỗ trợ đổi giao diện động. */
+export function useAppStyles(factory) {
+  const theme = useAppTheme();
+  return useMemo(() => factory(theme), [factory, theme.colors]);
+}
