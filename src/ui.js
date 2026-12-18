@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAppStyles, useAppTheme } from './theme';
 export { EmptyState } from './components/EmptyState';
 
