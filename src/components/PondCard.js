@@ -6,7 +6,7 @@ import { db } from '../firebase';
 import { Badge } from '../ui';
 import { PondImage } from './PondImage';
 import { useAppStyles, useAppTheme } from '../theme';
-import { isDeviceOnline, metricState } from '../utils';
+import { formatFull, isDeviceOnline, metricState } from '../utils';
 import { METRICS } from '../constants';
 
 /** Thẻ ao với ảnh dự phòng, trạng thái kết nối, cảnh báo và chỉ số. */
@@ -52,6 +52,12 @@ export function PondCard({ pond, latest, now, onPress }) {
           label={online ? 'Online' : 'Offline'}
         />
       </View>
+
+      <Text style={[styles.muted, { color: colors.muted }]}>
+        {latest?.ts
+          ? `Dữ liệu gần nhất: ${formatFull(latest.ts)}`
+          : 'Chưa nhận dữ liệu từ thiết bị'}
+      </Text>
 
       {!!pond.species && (
         <Text style={[styles.muted, { color: colors.muted }]}>

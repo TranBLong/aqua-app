@@ -1,5 +1,13 @@
 import React from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useAuth } from '../src/AuthContext';
@@ -65,6 +73,7 @@ export default function HomeScreen() {
               userName={user?.displayName || user?.email || 'bạn'}
               pondCount={list.ponds.length}
               onlineCount={list.onlineCount}
+              offlineCount={list.offlineCount}
               resultCount={list.sortedPonds.length}
               error={list.error}
               onRetry={list.load}
@@ -72,6 +81,8 @@ export default function HomeScreen() {
               onSearch={list.updateSearch}
               abnormalOnly={list.abnormalOnly}
               onToggleAbnormal={list.toggleAbnormal}
+              connectionFilter={list.connectionFilter}
+              onConnectionFilter={list.updateConnectionFilter}
               sortMode={list.sortMode}
               onSort={list.setSortMode}
               pageSizeDraft={list.pageSizeDraft}
@@ -93,40 +104,74 @@ export default function HomeScreen() {
             />
           )}
           ListFooterComponent={list.sortedPonds.length > 0 ? (
-            <View style={styles.pagination}>
-              <TouchableOpacity
-                style={[
-                  styles.pageButton,
-                  { backgroundColor: colors.primary },
-                  list.currentPage <= 1 && { backgroundColor: colors.disabled },
-                ]}
-                disabled={list.currentPage <= 1}
-                onPress={list.previousPage}
-                accessibilityRole="button"
-                accessibilityLabel="Trang trước"
-                accessibilityState={{ disabled: list.currentPage <= 1 }}
-              >
-                <Ionicons name="chevron-back" size={iconSize.md} color={colors.onPrimary} />
-                <Text style={[styles.pageButtonText, { color: colors.onPrimary }]}>Trước</Text>
-              </TouchableOpacity>
-              <Text style={[styles.pageInfo, { color: colors.text }]}>
-                Trang {list.currentPage}/{list.totalPages}
-              </Text>
-              <TouchableOpacity
-                style={[
-                  styles.pageButton,
-                  { backgroundColor: colors.primary },
-                  list.currentPage >= list.totalPages && { backgroundColor: colors.disabled },
-                ]}
-                disabled={list.currentPage >= list.totalPages}
-                onPress={list.nextPage}
-                accessibilityRole="button"
-                accessibilityLabel="Trang sau"
-                accessibilityState={{ disabled: list.currentPage >= list.totalPages }}
-              >
-                <Text style={[styles.pageButtonText, { color: colors.onPrimary }]}>Sau</Text>
-                <Ionicons name="chevron-forward" size={iconSize.md} color={colors.onPrimary} />
-              </TouchableOpacity>
+            <View>
+              <View style={styles.pagination}>
+                <TouchableOpacity
+                  style={[
+                    styles.pageButton,
+                    { backgroundColor: colors.primary },
+                    list.currentPage <= 1 && { backgroundColor: colors.disabled },
+                  ]}
+                  disabled={list.currentPage <= 1}
+                  onPress={list.previousPage}
+                  accessibilityRole="button"
+                  accessibilityLabel="Trang trước"
+                  accessibilityState={{ disabled: list.currentPage <= 1 }}
+                >
+                  <Ionicons name="chevron-back" size={iconSize.md} color={colors.onPrimary} />
+                  <Text style={[styles.pageButtonText, { color: colors.onPrimary }]}>Trước</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.pageButton,
+                    { backgroundColor: colors.primary },
+                    list.currentPage >= list.totalPages && { backgroundColor: colors.disabled },
+                  ]}
+                  disabled={list.currentPage >= list.totalPages}
+                  onPress={list.nextPage}
+                  accessibilityRole="button"
+                  accessibilityLabel="Trang sau"
+                  accessibilityState={{ disabled: list.currentPage >= list.totalPages }}
+                >
+                  <Text style={[styles.pageButtonText, { color: colors.onPrimary }]}>Sau</Text>
+                  <Ionicons name="chevron-forward" size={iconSize.md} color={colors.onPrimary} />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.jumpPage}>
+                <Text style={[styles.pageInfo, { color: colors.text }]}>
+                  Trang {list.currentPage}/{list.totalPages}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.jumpPageInput,
+                    {
+                      color: colors.text,
+                      borderColor: colors.border,
+                      backgroundColor: colors.surface,
+                    },
+                  ]}
+                  value={list.pageDraft}
+                  onChangeText={list.setPageDraft}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  placeholder="Trang"
+                  placeholderTextColor={colors.muted}
+                  accessibilityLabel="Nhập số trang cần đến"
+                />
+                <TouchableOpacity
+                  style={[styles.pageButton, { backgroundColor: colors.primary }]}
+                  onPress={list.jumpToPage}
+                  accessibilityRole="button"
+                  accessibilityLabel="Chuyển đến trang đã nhập"
+                >
+                  <Text style={[styles.pageButtonText, { color: colors.onPrimary }]}>Đi</Text>
+                </TouchableOpacity>
+              </View>
+              {!!list.pageError && (
+                <Text style={[styles.pageError, { color: colors.danger }]}>
+                  {list.pageError}
+                </Text>
+              )}
             </View>
           ) : null}
         />
@@ -146,4 +191,14 @@ const createStyles = ({ spacing, radius, typography, layout }) => StyleSheet.cre
   pageButton: { minHeight: layout.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.sm, paddingHorizontal: spacing.md },
   pageButtonText: { fontWeight: '700' },
   pageInfo: { fontWeight: '600' },
+  jumpPage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  jumpPageInput: {
+    width: 70,
+    minHeight: layout.touchTarget,
+    borderWidth: layout.borderWidth,
+    borderRadius: radius.sm,
+    textAlign: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  pageError: { textAlign: 'center', fontSize: typography.caption, marginTop: spacing.xs },
 });

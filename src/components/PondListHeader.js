@@ -16,6 +16,7 @@ export function PondListHeader({
   userName,
   pondCount,
   onlineCount,
+  offlineCount,
   resultCount,
   error,
   onRetry,
@@ -23,6 +24,8 @@ export function PondListHeader({
   onSearch,
   abnormalOnly,
   onToggleAbnormal,
+  connectionFilter,
+  onConnectionFilter,
   sortMode,
   onSort,
   pageSizeDraft,
@@ -44,8 +47,40 @@ export function PondListHeader({
           {onlineCount} ao online / tổng {pondCount} ao
         </Text>
         <Text style={[styles.summaryText, { color: colors.primaryDark }]}>
+          {offlineCount} ao offline
+        </Text>
+        <Text style={[styles.summaryText, { color: colors.primaryDark }]}>
           Hiển thị {resultCount} kết quả
         </Text>
+      </View>
+
+      <Text style={[styles.controlLabel, { color: colors.text }]}>Trạng thái kết nối:</Text>
+      <View style={styles.controlRow}>
+        {[
+          { key: 'all', label: `Tất cả (${pondCount})` },
+          { key: 'online', label: `Online (${onlineCount})` },
+          { key: 'offline', label: `Offline (${offlineCount})` },
+        ].map((item) => {
+          const active = connectionFilter === item.key;
+
+          return (
+            <TouchableOpacity
+              key={item.key}
+              style={[
+                styles.optionButton,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                active && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+              onPress={() => onConnectionFilter(item.key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.optionText, { color: active ? colors.onPrimary : colors.primaryDark }]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       <View style={[styles.searchWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
