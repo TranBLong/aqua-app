@@ -45,11 +45,21 @@ export function usePondLatest(pondId, initialName) {
 
   useFocusEffect(useCallback(() => { loadPond(); }, [loadPond]));
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+
     api(`/ponds/${pondId}/thresholds`)
-      .then(setThresholds)
-      .catch(() => setThresholds(null));
-  }, [pondId]);
+      .then((data) => {
+        if (active) setThresholds(data);
+      })
+      .catch(() => {
+        if (active) setThresholds(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pondId]));
 
   useEffect(() => {
     const unsub = onValue(
