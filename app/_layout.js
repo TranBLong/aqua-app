@@ -8,7 +8,12 @@ import * as Notifications from 'expo-notifications';
 import NetInfo from '@react-native-community/netinfo';
 import { AuthProvider, useAuth } from '../src/AuthContext';
 import ErrorBoundary from '../src/components/ErrorBoundary';
-import { useAppStyles, useAppTheme } from '../src/theme';
+import {
+  ThemeModeProvider,
+  useAppStyles,
+  useAppTheme,
+  useThemeMode,
+} from '../src/theme';
 
 /** Màn hình chờ thương hiệu khi Firebase khôi phục phiên đăng nhập. */
 function Splash() {
@@ -92,10 +97,11 @@ function Gate() {
   );
 }
 
-/** Bố cục gốc: theme, xác thực, thông báo mạng và điều hướng Expo Router. */
-export default function RootLayout() {
+/** Nội dung gốc dùng theme đã được khôi phục trước khi mở các màn hình. */
+function RootLayoutContent() {
   const styles = useAppStyles(createStyles);
   const { colors: palette, isDark, iconSize } = useAppTheme();
+  const { loaded: themeLoaded } = useThemeMode();
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -112,22 +118,37 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <StatusBar style={isDark ? 'dark' : 'light'} />
+        {themeLoaded ? (
+          <>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
 
-        {isOffline && (
-          <View style={[styles.networkBanner, { backgroundColor: palette.warningSurface, borderBottomColor: palette.warning }]}>
-            <Ionicons name="cloud-offline-outline" size={iconSize.md} color={palette.warning} />
-            <Text style={[styles.networkText, { color: palette.warning }]}>
-              Mất kết nối mạng
-            </Text>
-          </View>
+            {isOffline && (
+              <View style={[styles.networkBanner, { backgroundColor: palette.warningSurface, borderBottomColor: palette.warning }]}>
+                <Ionicons name="cloud-offline-outline" size={iconSize.md} color={palette.warning} />
+                <Text style={[styles.networkText, { color: palette.warning }]}>
+                  Mất kết nối mạng
+                </Text>
+              </View>
+            )}
+
+            <View style={{ flex: 1 }}>
+              <Gate />
+            </View>
+          </>
+        ) : (
+          <Splash />
         )}
-
-        <View style={{ flex: 1 }}>
-          <Gate />
-        </View>
       </AuthProvider>
     </ErrorBoundary>
+  );
+}
+
+/** Bố cục gốc: theme, xác thực, thông báo mạng và điều hướng Expo Router. */
+export default function RootLayout() {
+  return (
+    <ThemeModeProvider>
+      <RootLayoutContent />
+    </ThemeModeProvider>
   );
 }
 

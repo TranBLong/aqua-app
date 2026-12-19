@@ -11,13 +11,20 @@ import { KeyboardAwareScrollView } from '../src/components/KeyboardAwareScrollVi
 import { useAuth, authErrorMessage } from '../src/AuthContext';
 import { auth } from '../src/firebase';
 import { Card, DangerButton, PrimaryButton, RetryButton, ScreenLoading, ErrorBanner, SectionTitle } from '../src/ui';
-import { useAppStyles, useAppTheme } from '../src/theme';
+import { useAppStyles, useAppTheme, useThemeMode } from '../src/theme';
+
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Sáng', icon: 'sunny-outline' },
+  { value: 'dark', label: 'Tối', icon: 'moon-outline' },
+  { value: 'system', label: 'Hệ thống', icon: 'phone-portrait-outline' },
+];
 
 /** Màn hồ sơ, đổi mật khẩu và đăng xuất. */
 export default function ProfileScreen() {
   const styles = useAppStyles(createStyles);
-  const { colors: palette, iconSize } = useAppTheme();
+  const { colors: palette, iconSize, spacing, radius, layout, typography } = useAppTheme();
   const { user, logout, changePassword } = useAuth();
+  const { mode, setMode } = useThemeMode();
 
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
@@ -202,6 +209,52 @@ export default function ProfileScreen() {
         <PrimaryButton title="Đổi mật khẩu" busy={pwBusy} onPress={onChangePassword} />
       </Card>
 
+      <Card>
+        <SectionTitle>Giao diện</SectionTitle>
+        <Text style={[styles.label, { color: palette.text }]}>Chọn chế độ hiển thị</Text>
+        <View style={styles.themeOptions}>
+          {THEME_OPTIONS.map((item) => {
+            const selected = mode === item.value;
+            return (
+              <TouchableOpacity
+                key={item.value}
+                onPress={() => setMode(item.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`Giao diện ${item.label}`}
+                style={[
+                  styles.themeOption,
+                  {
+                    borderColor: selected ? palette.primary : palette.border,
+                    backgroundColor: selected ? palette.surfaceAlt : palette.surface,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={item.icon}
+                  size={iconSize.lg}
+                  color={selected ? palette.primary : palette.muted}
+                />
+                <Text
+                  style={[
+                    styles.themeOptionLabel,
+                    {
+                      color: selected ? palette.primary : palette.text,
+                      fontWeight: selected ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={[styles.themeHint, { color: palette.muted }]}>
+          Giao diện được lưu tự động và áp dụng cho toàn bộ ứng dụng.
+        </Text>
+      </Card>
+
       <DangerButton title="Đăng xuất" onPress={confirmLogout} />
     </KeyboardAwareScrollView>
   );
@@ -268,6 +321,18 @@ const createStyles = ({ colors, spacing, radius, typography, layout }) => StyleS
     alignItems: 'center',
     justifyContent: 'center',
   },
+  themeOptions: { flexDirection: 'row', gap: spacing.sm },
+  themeOption: {
+    flex: 1,
+    minHeight: layout.controlHeight + spacing.lg,
+    borderWidth: layout.borderWidth,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.sm,
+  },
+  themeOptionLabel: { marginTop: spacing.xs, fontSize: typography.caption },
+  themeHint: { fontSize: typography.caption, marginTop: spacing.sm },
   readonly: {},
   ok: { marginVertical: spacing.sm, fontWeight: '600' },
 });

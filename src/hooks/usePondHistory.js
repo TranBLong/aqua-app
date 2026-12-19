@@ -6,6 +6,7 @@ import { api, subscribeNetworkRecovery } from '../api';
 import { API_URL } from '../config';
 import { auth } from '../firebase';
 import { HISTORY_PRESETS } from '../constants';
+import { useAppTheme } from '../theme';
 import { defaultHistoryInterval, formatTs } from '../utils';
 
 /**
@@ -13,6 +14,7 @@ import { defaultHistoryInterval, formatTs } from '../utils';
  * pondId: id ao.
  */
 export function usePondHistory(pondId) {
+  const { colors, typography } = useAppTheme();
   const [range, setRange] = useState('24h');
   const [intervalKey, setIntervalKey] = useState('raw');
   const [metric, setMetric] = useState('temp');
@@ -94,9 +96,9 @@ export function usePondHistory(pondId) {
     return chartData.map((point, index) => ({
       ...point,
       label: index % step === 0 || index === chartData.length - 1 ? point.label : '',
-      labelTextStyle: { color: '#778', fontSize: 10 },
+      labelTextStyle: { color: colors.muted, fontSize: typography.caption },
     }));
-  }, [chartData]);
+  }, [chartData, colors.muted, typography.caption]);
 
   /** Tải CSV đã xác thực và mở hộp chia sẻ hệ thống. */
   const exportCsv = async () => {

@@ -1,5 +1,14 @@
-import { useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const THEME_STORAGE_KEY = '@aquafarm/theme_mode';
+const THEME_MODES = ['light', 'dark', 'system'];
+const ThemeModeContext = createContext({
+  mode: 'system',
+  loaded: false,
+  setMode: async () => {},
+});
 
 /** Thang khoảng cách dùng chung: 4, 8, 12, 16 và 24 dp. */
 export const spacing = {
@@ -121,10 +130,63 @@ const baseShadow = {
   elevation: 2,
 };
 
-/** Lấy bộ token theo chế độ sáng/tối của thiết bị. */
+/** Cung cấp lựa chọn giao diện và khôi phục lựa chọn đã lưu. */
+export function ThemeModeProvider({ children }) {
+  const [mode, setMode] = useState('system');
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((savedMode) => {
+        if (mounted && THEME_MODES.includes(savedMode)) {
+          setMode(savedMode);
+        }
+      })
+      .catch((error) => {
+        console.warn('[theme] Không đọc được giao diện đã lưu:', error.message);
+      })
+      .finally(() => {
+        if (mounted) setLoaded(true);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const updateMode = async (nextMode) => {
+    if (!THEME_MODES.includes(nextMode)) {
+      console.warn('[theme] Chế độ giao diện không hợp lệ:', nextMode);
+      return;
+    }
+
+    setMode(nextMode);
+    try {
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode);
+    } catch (error) {
+      console.warn('[theme] Không thể lưu giao diện:', error.message);
+    }
+  };
+
+  return (
+    <ThemeModeContext.Provider value={{ mode, loaded, setMode: updateMode }}>
+      {children}
+    </ThemeModeContext.Provider>
+  );
+}
+
+/** Đọc chế độ giao diện hiện tại và hàm đổi chế độ. */
+export function useThemeMode() {
+  return useContext(ThemeModeContext);
+}
+
+/** Lấy bộ token theo chế độ được chọn hoặc theo giao diện hệ thống. */
 export function useAppTheme() {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
+  const systemScheme = useColorScheme();
+  const { mode } = useThemeMode();
+  const dark = mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
   return {
     colors: dark ? palettes.dark : palettes.light,
     spacing,
